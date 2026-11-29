@@ -2405,8 +2405,11 @@ function bgFunilCalc(o){
     r.aes.push(aes); r.leads.push(leads); r.dem.push(dem); r.cap.push(limit ? cap : null); r.demos.push(demos); r.cli.push(demos * fnVal(F,"win",m)/100);
     r.pvNec.push(cpv>0 ? Math.ceil(dem/cpv - 1e-9) : null); r.gargalo.push(limit && dem > cap + 1e-9);
   }
+  r.cli = fnInteiros(r.cli);
   return r;
 }
+/* arredonda mês a mês sem perder o total: usa o acumulado arredondado */
+function fnInteiros(arr){ var acc = 0, prev = 0; return arr.map(function(x){ acc += x; var cur = Math.round(acc + 1e-9); var v = cur - prev; prev = cur; return v; }); }
 function fnShare(o, itId){ var F = o.premissas && o.premissas.funil; if(!F || !F.dist) return null; var v = F.dist[itId]; return v!=null && String(v).trim()!=="" ? bgNum(v) : null; }
 function bgFunilHtml(o){
   var P = o.premissas||{}, F = P.funil;
@@ -2438,9 +2441,9 @@ function bindFunil(){
 function bgPremCalc(o){
   var P = o.premissas || {}, out = [], FN = bgFunilCalc(o);
   (P.itens||[]).forEach(function(it){
-    var sh = FN ? fnShare(o, it.id) : null;
+    var sh = FN ? fnShare(o, it.id) : null, cliF = sh!=null ? fnInteiros(FN.cli.map(function(x){ return x*sh/100; })) : null;
     var tk = bgNum(it.ticket), base = 0, cli = [], base_ = [], rec = [0,0,0,0,0,0,0,0,0,0,0,0], parc = it.tipo==="recorrente" ? 1 : Math.max(1, Math.round(bgNum(it.parcelas)||1)), fora = 0;
-    for(var m=0;m<12;m++){ var n = sh!=null ? FN.cli[m]*sh/100 : bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base);
+    for(var m=0;m<12;m++){ var n = sh!=null ? cliF[m] : bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base);
       if(it.tipo==="recorrente") rec[m] += base * tk;
       else for(var k=0;k<parc;k++){ var v = n * tk / parc; if(m+k<12) rec[m+k] += v; else fora += v; } }
     out.push({id:"prem_"+it.id, it:it, nome:it.nome||"Nova receita", doFunil:sh, cli:cli, base:base_, vals:rec, parc:parc, fora:fora, vendido:sumA(cli)*tk});
