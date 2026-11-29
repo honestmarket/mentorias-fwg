@@ -196,6 +196,26 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .gcl{color:var(--aqua);font-weight:700;text-decoration:none;border-bottom:1px dashed var(--gold)}
 .gcl:hover{color:var(--gold)}
 .dlg.wide{max-width:1000px}
+.bgtop{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:0 0 14px}.bgacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bgacts select{width:auto;min-width:170px;padding:7px 10px}
+.bginfo{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-4px 0 14px}.bginfo b{color:var(--aqua)}
+.bgch{margin-bottom:14px}.bgch .card-b{padding:14px 18px 8px}.bgchart{width:100%;height:auto;display:block}.bgleg{display:flex;gap:16px;font-size:12px;color:var(--muted)}.bgleg i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.bgcard{overflow:hidden}.bgwrap{overflow-x:auto}
+.bgtab{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;min-width:1180px}
+.bgtab th{position:sticky;top:0;background:var(--aqua);color:#F3F9FE;font-weight:700;padding:9px 8px;text-align:right;white-space:nowrap}
+.bgtab td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bgtab .bgn{position:sticky;left:0;z-index:1;text-align:left;min-width:250px;max-width:280px;background:#fff;border-right:1px solid var(--line)}
+.bgtab th.bgn{background:var(--aqua);z-index:2}
+.bgtab .bgt{font-weight:700;background:#f6f8f9}.bgtab .bgp{color:var(--muted);font-size:11.5px}
+.bgtab tr.bgg td{background:#f1f5f6;font-weight:700;color:var(--aqua);border-top:1px solid var(--line)}.bgtab tr.bgg .bgn{background:#f1f5f6}.bggh{display:flex;justify-content:space-between;align-items:center;gap:6px}.bggh span{white-space:normal;line-height:1.25}
+.bgtab tr.bgs td{background:var(--aqua-soft);font-weight:800;color:var(--aqua)}.bgtab tr.bgs .bgn{background:var(--aqua-soft)}
+.bgtab tr.bgll td{background:var(--aqua);color:#F3F9FE}.bgtab tr.bgll .bgn{background:var(--aqua)}.bgtab tr.bgll .bgp{color:#cfe0e5}
+.bgtab td.calc{color:#33464d}
+.bgline{border:0;background:none;text-align:left;cursor:pointer;padding:2px 0 2px 12px;font-family:inherit;width:100%}.bgline b{display:block;font-weight:600;color:var(--ink,#10181E);font-size:12.5px;white-space:normal}.bgline small{display:block;font-size:10.8px;color:var(--muted);white-space:normal}.bgline:hover b{color:var(--gold)}
+.bgadd{border:1px dashed var(--line);background:none;border-radius:999px;font-size:11px;font-weight:700;color:var(--aqua);padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}.bgadd:hover{border-color:var(--gold)}
+.bgtab tr.bge td{padding:6px 8px 6px 20px}
+.bgtab td.in{padding:2px 3px}.bgcell{width:78px;border:1px solid transparent;background:#fbf8ef;border-radius:6px;padding:4px 6px;text-align:right;font:inherit;font-size:12.5px}.bgcell:focus{outline:none;border-color:var(--gold);background:#fff}
+.bgmodos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bgmodos label{border:1.5px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;display:grid;gap:4px}.bgmodos label.on{border-color:var(--gold);background:rgba(186,146,57,.08)}.bgmodos input{display:none}.bgmodos b{font-size:13px;color:var(--aqua)}.bgmodos small{font-size:11.5px;color:var(--muted);line-height:1.35}
+@media (max-width:900px){.bgmodos{grid-template-columns:1fr 1fr}}
 .nbadge{margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
 .kanban{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
 .kcol{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:120px}
@@ -713,13 +733,13 @@ var DEFAULT_ETAPAS = [
 /* =========================================================
    Camada de dados (db da plataforma, com reserva local)
    ========================================================= */
-var COLS = ["mentorados","sessoes","tarefas","arquivos","contratos","acessos","registros","propostas"];
-var D = {mentorados:[], sessoes:[], tarefas:[], arquivos:[], contratos:[], acessos:[], registros:[], propostas:[]};
+var COLS = ["mentorados","sessoes","tarefas","arquivos","contratos","acessos","registros","propostas","orcamentos"];
+var D = {mentorados:[], sessoes:[], tarefas:[], arquivos:[], contratos:[], acessos:[], registros:[], propostas:[], orcamentos:[]};
 var IS_MENTOR = true;
 var dbApi = null, assetsApi = null, userApi = null, mode = "carregando", canWrite = true, loaded = {};
 var LOCAL_KEY = "fwg-mentorias-local-v1";
 var local = null;
-function localLoad(){ try { local = JSON.parse(localStorage.getItem(LOCAL_KEY)||"null"); } catch(e){} if(!local) local = {}; ["mentorados","sessoes","tarefas","arquivos","canvas","contratos","acessos","portal","registros","propostas"].forEach(function(k){ if(!local[k]) local[k] = {}; }); }
+function localLoad(){ try { local = JSON.parse(localStorage.getItem(LOCAL_KEY)||"null"); } catch(e){} if(!local) local = {}; ["mentorados","sessoes","tarefas","arquivos","canvas","contratos","acessos","portal","registros","propostas","orcamentos"].forEach(function(k){ if(!local[k]) local[k] = {}; }); }
 function localSave(){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(local)); } catch(e){} }
 function localPublish(col){ D[col] = Object.keys(local[col]).map(function(id){ return Object.assign({id:id}, local[col][id]); }); loaded[col]=true; }
 
@@ -973,7 +993,7 @@ function viewMentee(m){
   var h = '<div class="topbar" style="margin-bottom:8px"><button class="btn sm ghost" data-go="mentorados">'+ICON.arrow+'Mentorados</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="editMentorado">Editar dados</button><button class="btn pri" data-act="novaSessao" data-mid="'+esc(m.id)+'">'+ICON.plus+'Agendar mentoria</button></div></div>';
   h += '<div class="mhead">'+avatar(m,"lg")+'<div class="info"><div class="crumbs">'+esc(m.segmento||"Ambiente do mentorado")+'</div><h1>'+esc(menteeName(m))+'</h1><p class="sub">'+esc([ (m.participantes&&m.participantes.length? m.participantes.join(", ") : m.nome), m.cidade].filter(Boolean).join(" · ")||"")+' <span class="chip st-'+esc(st)+'" style="margin-left:6px">'+esc(ST_M[st])+'</span></p><div class="links">'+links.join("")+'</div></div></div>';
   var ac = acessoOf(m.id);
-  var tabs = [["visao","Visão geral"],["cronograma","Cronograma",c.total],["plano","Plano de trabalho",open],["canvas","Canvas FWG"],["arquivos","Arquivos e links",fl.length],["comercial","Comercial", (funilOf(m) && FUNIL_ABERTO.indexOf(funilOf(m).etapa)>-1) ? FUNIL_N[funilOf(m).etapa] : ""],["financeiro","Financeiro"],["acesso","Portal do mentorado", ac&&ac.ativo?"ativo":""],["dados","Dados cadastrais"]];
+  var tabs = [["visao","Visão geral"],["cronograma","Cronograma",c.total],["plano","Plano de trabalho",open],["canvas","Canvas FWG"],["budget","Budget · DRE", bgOf(m.id).length],["arquivos","Arquivos e links",fl.length],["comercial","Comercial", (funilOf(m) && FUNIL_ABERTO.indexOf(funilOf(m).etapa)>-1) ? FUNIL_N[funilOf(m).etapa] : ""],["financeiro","Financeiro"],["acesso","Portal do mentorado", ac&&ac.ativo?"ativo":""],["dados","Dados cadastrais"]];
   h += '<div class="tabs" id="tabs">'+tabs.map(function(t){ return '<button data-tab="'+t[0]+'" class="'+(R.tab===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="n">'+t[2]+'</span>':'')+'</button>'; }).join("")+'</div>';
   if(R.tab==="visao") h += tabVisao(m);
   else if(R.tab==="cronograma") h += tabCronograma(m);
@@ -984,6 +1004,7 @@ function viewMentee(m){
   else if(R.tab==="financeiro") h += tabFinanceiro(m);
   else if(R.tab==="acesso") h += tabAcesso(m);
   else if(R.tab==="comercial") h += tabComercial(m);
+  else if(R.tab==="budget") h += tabBudget(m);
   return h;
 }
 function etapasOf(m){ return Array.isArray(m.etapas) && m.etapas.length ? m.etapas : DEFAULT_ETAPAS.map(function(e,i){ return {id:"e"+i, t:e.t, d:e.d, status: i===0 ? "andamento" : "afazer"}; }); }
@@ -1347,6 +1368,7 @@ function bindMain(){
   var ps = $("pfSt"); if(ps) ps.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ pf.st=b.dataset.v; render(); }; });
   bindFin(); bindFinGlobal();
   if(R.view==="mentorado" && R.tab==="comercial" && mentee(R.mid)) bindComercial(mentee(R.mid));
+  if(R.view==="mentorado" && R.tab==="budget" && mentee(R.mid)) bindBudget(mentee(R.mid));
   var nt = $("ntTxt"); if(nt) nt.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); act("addTask"); } };
   var dz = $("dropZone");
   if(dz){
@@ -1360,6 +1382,7 @@ function act(a, el, e){
   if(a==="finPrev"){ finMes -= 3; return render(); }
   if(a==="finNext"){ finMes += 3; return render(); }
   if(/^a[A-Z]/.test(a)) return acessoAct(a, el);
+  if(["bgNovo","bgDup","bgCsv","bgDel","bgLinhaNova","bgLinhaEdit"].indexOf(a)>-1) return bgAct(a, el);
   if(["novaOpp","oppMove","fuNovo","oppSalvar","fuAdd","fuDel","propNova","propAbrir","propPdf"].indexOf(a)>-1) return oppAct(a, el);
   if(a==="gcToggle"){ gcSetAuto(el.checked); GC.msg=""; if(el.checked) toast("Sincronização automática ligada"); return render(); }
   if(a==="gcSyncAll") return gcSyncAll();
@@ -2085,6 +2108,248 @@ function propPreview(p){
       $("ppDl").onclick = function(){ var b = out.bytes; savePdf(b.buffer.slice(b.byteOffset, b.byteOffset+b.byteLength), name); };
     }, function(e){ if($("ppMsg")) $("ppMsg").textContent = "Não foi possível gerar a proposta: "+(e && e.message || e); });
   }, "wide");
+}
+
+/* =========================================================
+   Budget · DRE / orçamento simulado (por mentorado)
+   ========================================================= */
+var BG_GRUPOS = [
+  {k:"receita",   t:"Receita bruta",                                  sinal:1},
+  {k:"deducao",   t:"(-) Deduções e impostos sobre vendas",            sinal:-1, sub:"Receita líquida"},
+  {k:"variavel",  t:"(-) Custos variáveis (CMV/CSP, comissões, taxas)", sinal:-1, sub:"Margem de contribuição"},
+  {k:"pessoal",   t:"(-) Pessoal",                                      sinal:-1},
+  {k:"ocupacao",  t:"(-) Ocupação e estrutura",                         sinal:-1},
+  {k:"admin",     t:"(-) Administrativas e sistemas",                   sinal:-1},
+  {k:"comercial", t:"(-) Comercial e marketing",                        sinal:-1},
+  {k:"outras",    t:"(-) Outras despesas operacionais",                 sinal:-1, sub:"EBITDA"},
+  {k:"financeiro",t:"(-) Resultado financeiro e depreciação",           sinal:-1, sub:"Lucro antes do IR (LAIR)"},
+  {k:"ir",        t:"(-) IR e CSLL",                                    sinal:-1, sub:"Lucro líquido"}
+];
+var BG_FIXOS = ["pessoal","ocupacao","admin","comercial","outras"];
+var BG_MODOS = [
+  ["fixo","Valor fixo por mês","O mesmo valor todo mês, com reajuste opcional a partir de um mês."],
+  ["cresc","Valor inicial + crescimento","Começa num valor e cresce (ou cai) um % a cada mês."],
+  ["qxp","Quantidade × preço","Volume vezes preço (ticket), com crescimento opcional do volume."],
+  ["pct","% de outra linha","Percentual da receita bruta, receita líquida, LAIR ou de outra linha."],
+  ["manual","Mês a mês","Você digita o valor de cada mês na própria tabela."]];
+var MES_C = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+function bgOf(mid){ return D.orcamentos.filter(function(o){ return o.mid===mid; }).sort(function(a,b){ return (b.ano||0)-(a.ano||0) || (b.criadoEm||"").localeCompare(a.criadoEm||""); }); }
+function bgNum(v){ return parseBR(v||""); }
+function bgFmt(n){ if(!n) return "–"; var a = Math.round(Math.abs(n)); return (n<0?"-":"")+a.toLocaleString("pt-BR"); }
+function bgPct(n){ return isFinite(n) ? (Math.round(n*10)/10).toLocaleString("pt-BR")+"%" : "–"; }
+/* cálculo do DRE: devolve {lin:{id:[12]}, g:{grupo:[12]}, rb, rl, mc, ebitda, lair, ll} */
+function bgCalc(o){
+  var L = o.linhas||[], lin = {}, z = function(){ return [0,0,0,0,0,0,0,0,0,0,0,0]; };
+  var g = {}; BG_GRUPOS.forEach(function(x){ g[x.k] = z(); });
+  var tot = {rb:z(), rl:z(), mc:z(), ebitda:z(), lair:z(), ll:z()};
+  var base = function(l){ return l.base||"rb"; };
+  var simple = function(l, m){
+    if(l.modo==="manual") return bgNum((l.meses||[])[m]);
+    if(l.modo==="cresc") return bgNum(l.v) * Math.pow(1 + bgNum(l.cresc)/100, m);
+    if(l.modo==="qxp") return bgNum(l.q) * Math.pow(1 + bgNum(l.qCresc)/100, m) * bgNum(l.p);
+    var v = bgNum(l.v); if(l.reajMes!=null && l.reajMes!=="" && m >= +l.reajMes) v = v * (1 + bgNum(l.reajPct)/100); return v;
+  };
+  var pctOf = function(l, m){ var b = base(l), ref = b==="rb" ? tot.rb[m] : b==="rl" ? tot.rl[m] : b==="mc" ? tot.mc[m] : b==="lair" ? Math.max(0, tot.lair[m]) : (lin[b] ? lin[b][m] : 0); return ref * bgNum(l.pct)/100; };
+  var calcGroup = function(gk){
+    var ls = L.filter(function(l){ return l.g===gk; });
+    // 1º linhas sem dependência de outra linha; 2º as que dependem (podem citar linhas do mesmo grupo)
+    ls.forEach(function(l){ if(l.modo==="pct" && ["rb","rl","mc","lair"].indexOf(base(l))<0) return; lin[l.id] = z().map(function(_, m){ return l.modo==="pct" ? pctOf(l, m) : simple(l, m); }); });
+    for(var pass = 0; pass<3; pass++) ls.forEach(function(l){ if(l.modo==="pct" && ["rb","rl","mc","lair"].indexOf(base(l))<0) lin[l.id] = z().map(function(_, m){ return pctOf(l, m); }); });
+    ls.forEach(function(l){ for(var m=0;m<12;m++) g[gk][m] += lin[l.id][m]; });
+  };
+  calcGroup("receita"); for(var m=0;m<12;m++) tot.rb[m] = g.receita[m];
+  calcGroup("deducao"); for(m=0;m<12;m++) tot.rl[m] = tot.rb[m] - g.deducao[m];
+  calcGroup("variavel"); for(m=0;m<12;m++) tot.mc[m] = tot.rl[m] - g.variavel[m];
+  BG_FIXOS.forEach(calcGroup); for(m=0;m<12;m++) tot.ebitda[m] = tot.mc[m] - BG_FIXOS.reduce(function(s,k){ return s+g[k][m]; }, 0);
+  calcGroup("financeiro"); for(m=0;m<12;m++) tot.lair[m] = tot.ebitda[m] - g.financeiro[m];
+  calcGroup("ir"); for(m=0;m<12;m++) tot.ll[m] = tot.lair[m] - g.ir[m];
+  var sum = function(a){ return a.reduce(function(s,x){ return s+x; }, 0); };
+  var A = {}; Object.keys(tot).forEach(function(k){ A[k] = sum(tot[k]); });
+  var fixos = BG_FIXOS.reduce(function(s,k){ return s+sum(g[k]); }, 0) + sum(g.financeiro);
+  var mcPct = A.rb ? A.mc/A.rb : 0;
+  return {lin:lin, g:g, tot:tot, A:A, fixos:fixos, mcPct:mcPct, pe: mcPct>0 ? fixos/12/mcPct : null};
+}
+function bgDescr(l, o){
+  var nm = function(id){ var x = (o.linhas||[]).filter(function(z){ return z.id===id; })[0]; return x ? x.nome : "linha"; };
+  if(l.modo==="manual") return "mês a mês";
+  if(l.modo==="cresc" && !bgNum(l.v)) return "valor a definir";
+  if(l.modo==="cresc") return "R$ "+bgFmt(bgNum(l.v))+" no 1º mês · "+(bgNum(l.cresc)>=0?"+":"")+bgPct(bgNum(l.cresc))+" a.m.";
+  if(l.modo==="qxp") return bgFmt(bgNum(l.q))+" × R$ "+money2(bgNum(l.p))+(bgNum(l.qCresc)?" · volume "+(bgNum(l.qCresc)>0?"+":"")+bgPct(bgNum(l.qCresc))+" a.m.":"");
+  if(l.modo==="pct"){ var b = l.base||"rb"; return bgPct(bgNum(l.pct))+" de "+({rb:"receita bruta", rl:"receita líquida", mc:"margem de contribuição", lair:"LAIR"}[b] || nm(b)); }
+  if(!bgNum(l.v)) return "valor a definir";
+  return "R$ "+bgFmt(bgNum(l.v))+"/mês"+(l.reajMes!=null && l.reajMes!=="" && bgNum(l.reajPct) ? " · +"+bgPct(bgNum(l.reajPct))+" a partir de "+MES_C[+l.reajMes] : "");
+}
+var bgSel = {};
+function tabBudget(m){
+  var os = bgOf(m.id), o = os.filter(function(x){ return x.id===bgSel[m.id]; })[0] || os[0];
+  var h = '<div class="bgtop"><div><h3 style="margin:0;color:var(--aqua)">Budget · DRE e orçamento simulado</h3><span class="sub" style="margin:0">Receitas, deduções, custos e despesas mês a mês, com resultado e indicadores calculados.</span></div>'+
+    '<div class="bgacts">'+(os.length>1?'<select class="inp" id="bgPick">'+os.map(function(x){ return '<option value="'+esc(x.id)+'"'+(o && x.id===o.id?' selected':'')+'>'+esc(x.nome||("Budget "+x.ano))+'</option>'; }).join("")+'</select>':'')+
+    '<button class="btn pri sm" data-act="bgNovo" type="button">'+ICON.plus+'Novo budget</button>'+(o?'<button class="btn sm" data-act="bgDup" type="button">Duplicar</button><button class="btn sm" data-act="bgCsv" type="button">Exportar planilha</button><button class="btn sm ghost danger" data-act="bgDel" type="button" title="Excluir budget">×</button>':'')+'</div></div>';
+  if(!o) return h + '<div class="card"><div class="empty"><b>Nenhum budget ainda</b>Monte o DRE projetado da empresa: linhas de receita, impostos, custos variáveis e despesas fixas. O sistema calcula receita líquida, margem de contribuição, EBITDA, lucro líquido e ponto de equilíbrio.<br><br><button class="btn pri" data-act="bgNovo">'+ICON.plus+'Criar o primeiro budget</button></div></div>';
+  var c = bgCalc(o), A = c.A, rb = A.rb || 0;
+  var kp = function(v, lbl, pct, cls){ return '<div class="kpi'+(cls?" "+cls:"")+'"><div class="v">'+v+'</div><div class="k">'+lbl+(pct!=null?' · <b>'+bgPct(pct)+'</b>':'')+'</div></div>'; };
+  h += '<div class="kpis">'+kp(esc(brl(rb)), "Receita bruta no ano", null, "dark")+kp(esc(brl(A.mc)), "Margem de contribuição", rb?A.mc/rb*100:0)+kp(esc(brl(A.ebitda)), "EBITDA", rb?A.ebitda/rb*100:0)+kp('<span style="color:'+(A.ll<0?"var(--danger)":"var(--ok)")+'">'+esc(brl(A.ll))+'</span>', "Lucro líquido", rb?A.ll/rb*100:0, "gold")+'</div>';
+  var cvL = m.resumo && m.resumo.lucroPct!=null && m.resumo.lucroPct!=="" ? m.resumo.lucroPct : null;
+  h += '<div class="bginfo">'+(c.pe!=null?'<span>Ponto de equilíbrio: <b>'+esc(brl(c.pe))+'/mês</b> de receita bruta (média do ano)</span>':'<span>Ponto de equilíbrio: margem de contribuição negativa ou zero</span>')+
+    '<span>Custos e despesas fixas: <b>'+esc(brl(c.fixos/12))+'/mês</b></span>'+(cvL!=null?'<span>Canvas FWG hoje: lucro líquido de <b>'+fmtN(cvL)+'%</b></span>':'')+'</div>';
+  h += bgChart(c);
+  // tabela DRE
+  var mesHead = MES_C.map(function(x){ return '<th>'+x+'/'+String(o.ano||"").slice(2)+'</th>'; }).join("");
+  var row = function(cls, label, arr, extra){ var t = arr.reduce(function(s,x){ return s+x; },0); return '<tr class="'+cls+'"><td class="bgn">'+label+'</td>'+arr.map(function(x){ return '<td>'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(t)+'</td><td class="bgp">'+(rb?bgPct(t/rb*100):"–")+'</td></tr>'; };
+  var body = "";
+  BG_GRUPOS.forEach(function(gr){
+    var ls = (o.linhas||[]).filter(function(l){ return l.g===gr.k; });
+    body += '<tr class="bgg"><td class="bgn"><div class="bggh"><span>'+esc(gr.t)+'</span><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ linha</button></div></td>'+c.g[gr.k].map(function(x){ return '<td>'+bgFmt(gr.sinal<0?-x:x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt((gr.sinal<0?-1:1)*c.g[gr.k].reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(c.g[gr.k].reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
+    ls.forEach(function(l){
+      var arr = c.lin[l.id] || [];
+      body += '<tr class="bgl"><td class="bgn"><button class="bgline" data-act="bgLinhaEdit" data-l="'+esc(l.id)+'" type="button"><b>'+esc(l.nome||"(sem nome)")+'</b><small>'+esc(bgDescr(l, o))+'</small></button></td>'+
+        arr.map(function(x, mi){ return l.modo==="manual" ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc((l.meses||[])[mi]||"")+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
+        '<td class="bgt">'+bgFmt(arr.reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(arr.reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
+    });
+    if(!ls.length) body += '<tr class="bgl bge"><td class="bgn" colspan="15"><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ Adicionar linha</button></td></tr>';
+    if(gr.sub){ var key = {"Receita líquida":"rl","Margem de contribuição":"mc","EBITDA":"ebitda","Lucro antes do IR (LAIR)":"lair","Lucro líquido":"ll"}[gr.sub]; body += row("bgs"+(key==="ll"?" bgll":""), esc("= "+gr.sub), c.tot[key]); }
+  });
+  h += '<div class="card bgcard"><div class="bgwrap"><table class="bgtab"><thead><tr><th class="bgn">'+esc(o.nome||"Budget")+'</th>'+mesHead+'<th class="bgt">Total</th><th class="bgp">% RB</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  h += '<div class="card" style="margin-top:14px"><div class="card-b"><label class="lbl" for="bgNotas">Premissas e observações</label><textarea class="inp" id="bgNotas" data-o="'+esc(o.id)+'" style="min-height:70px" placeholder="Ex.: reajuste de preço em julho; contratação de 2 vendedores no 2º trimestre">'+esc(o.notas||"")+'</textarea></div></div>';
+  return h;
+}
+function bgChart(c){
+  var W = 920, H = 190, pad = 34, bw = (W - pad*2) / 12;
+  var rb = c.tot.rb, ll = c.tot.ll, cost = rb.map(function(x, i){ return x - c.tot.ll[i]; });
+  var mx = Math.max.apply(null, rb.concat(cost).concat([1])), mn = Math.min.apply(null, ll.concat([0]));
+  var y = function(v){ return 14 + (mx - v) / (mx - mn || 1) * (H - 40); };
+  var s = '<svg viewBox="0 0 '+W+' '+H+'" class="bgchart" role="img" aria-label="Receita, custos totais e lucro líquido por mês">';
+  s += '<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--line)"/>';
+  rb.forEach(function(v, i){ var x = pad + i*bw; s += '<rect x="'+(x+bw*.14)+'" y="'+y(v)+'" width="'+(bw*.34)+'" height="'+Math.max(0, y(0)-y(v))+'" rx="3" fill="var(--aqua)"><title>'+MES_C[i]+' · receita '+brl(v)+'</title></rect>'; s += '<rect x="'+(x+bw*.5)+'" y="'+y(cost[i])+'" width="'+(bw*.34)+'" height="'+Math.max(0, y(0)-y(cost[i]))+'" rx="3" fill="#c9d6db"><title>'+MES_C[i]+' · custos e despesas '+brl(cost[i])+'</title></rect>'; s += '<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+MES_C[i]+'</text>'; });
+  s += '<polyline fill="none" stroke="var(--gold)" stroke-width="2.5" points="'+ll.map(function(v, i){ return (pad + i*bw + bw/2)+','+y(v); }).join(" ")+'"/>';
+  ll.forEach(function(v, i){ s += '<circle cx="'+(pad + i*bw + bw/2)+'" cy="'+y(v)+'" r="3.5" fill="'+(v<0?"var(--danger)":"var(--gold)")+'"><title>'+MES_C[i]+' · lucro líquido '+brl(v)+'</title></circle>'; });
+  s += '</svg>';
+  return '<div class="card bgch"><div class="card-b"><div class="bgleg"><span><i style="background:var(--aqua)"></i>Receita bruta</span><span><i style="background:#c9d6db"></i>Custos e despesas</span><span><i style="background:var(--gold);height:3px"></i>Lucro líquido</span></div>'+s+'</div></div>';
+}
+function bgModelo(){
+  var L = function(g, nome, modo, o){ return Object.assign({id:uid(), g:g, nome:nome, modo:modo}, o||{}); };
+  return [
+    L("receita","Produto / serviço principal","cresc",{v:"",cresc:"1"}),
+    L("deducao","Impostos sobre vendas","pct",{pct:"8",base:"rb"}),
+    L("variavel","CMV / custo do serviço prestado","pct",{pct:"35",base:"rl"}),
+    L("variavel","Comissões de vendas","pct",{pct:"3",base:"rb"}),
+    L("variavel","Taxas de cartão e meios de pagamento","pct",{pct:"2",base:"rb"}),
+    L("pessoal","Salários","fixo",{v:""}),
+    L("pessoal","Encargos e benefícios","pct",{pct:"70",base:"__sal"}),
+    L("pessoal","Pró-labore","fixo",{v:""}),
+    L("ocupacao","Aluguel e condomínio","fixo",{v:""}),
+    L("ocupacao","Energia, água e internet","fixo",{v:""}),
+    L("admin","Contabilidade e jurídico","fixo",{v:""}),
+    L("admin","Sistemas e softwares","fixo",{v:""}),
+    L("comercial","Marketing e mídia","pct",{pct:"3",base:"rb"}),
+    L("outras","Outras despesas","fixo",{v:""}),
+    L("financeiro","Juros e tarifas bancárias","fixo",{v:""}),
+    L("ir","IR e CSLL (se Lucro Presumido/Real)","pct",{pct:"0",base:"lair"})
+  ];
+}
+function bgSave(o){ o.atualizadoEm = new Date().toISOString(); return store("orcamentos", o.id, strip(o)); }
+function bgCur(){ var os = bgOf(R.mid); return os.filter(function(x){ return x.id===bgSel[R.mid]; })[0] || os[0]; }
+function bgNovo(m, dupOf){
+  var ano = new Date().getFullYear() + (new Date().getMonth()>=8 ? 1 : 0);
+  getDoc("canvas", m.id).then(function(d){ return d; }, function(){ return null; }).then(function(cv){
+    var bus = (cv && cv.state && cv.state.bus || []).filter(function(b){ return (b.nome||"").trim() && parseBR(b.mensal); });
+    openModal('<div class="dlg-h"><h3>'+(dupOf?'Duplicar budget':'Novo budget')+' · '+esc(menteeName(m))+'</h3><p>'+(dupOf?'Cria uma cópia para simular outro cenário (ex.: conservador e agressivo).':'Escolha o ponto de partida. Depois é só ajustar as linhas e os valores.')+'</p></div><div class="dlg-b"><div class="grid2">'+
+      field("bNome","Nome", dupOf ? (dupOf.nome||"Budget")+" (cópia)" : "Budget "+ano)+field("bAno","Ano", dupOf ? dupOf.ano : ano, {extra:'type="number" min="2020" max="2100"'})+
+      (dupOf ? '' : '<div class="full"><span class="lbl">Ponto de partida</span><label class="gct" style="padding:6px 0"><input type="radio" name="bBase" value="modelo" checked> Modelo FWG (estrutura de linhas pronta para preencher)</label><label class="gct" style="padding:6px 0"><input type="radio" name="bBase" value="branco"> Em branco</label></div>'+
+      (bus.length ? '<div class="full"><label class="gct"><input type="checkbox" id="bBus" checked> Trazer as receitas das unidades de negócio do Canvas FWG ('+bus.map(function(b){ return esc(b.nome); }).join(", ")+')</label></div>' : ''))+
+      '</div></div><div class="dlg-f"><button class="btn" id="cNo">Cancelar</button><button class="btn pri" id="cYes">'+(dupOf?'Duplicar':'Criar budget')+'</button></div>', function(){
+        $("cNo").onclick = closeModal;
+        $("cYes").onclick = function(){
+          var o;
+          if(dupOf){ o = JSON.parse(JSON.stringify(strip(dupOf))); var map = {}; (o.linhas||[]).forEach(function(l){ var n = uid(); map[l.id] = n; l.id = n; }); (o.linhas||[]).forEach(function(l){ if(map[l.base]) l.base = map[l.base]; }); }
+          else {
+            var modelo = document.querySelector('input[name=bBase]:checked').value==="modelo", L = modelo ? bgModelo() : [];
+            var sal = L.filter(function(l){ return l.nome==="Salários"; })[0]; L.forEach(function(l){ if(l.base==="__sal") l.base = sal ? sal.id : "rb"; });
+            if($("bBus") && $("bBus").checked){ L = L.filter(function(l){ return l.g!=="receita"; }); bus.slice().reverse().forEach(function(b){ L.unshift({id:uid(), g:"receita", nome:b.nome.trim(), modo:"cresc", v:money2(parseBR(b.mensal)), cresc:"0"}); }); }
+            o = {mid:m.id, linhas:L, notas:""};
+          }
+          o.id = uid(); o.nome = $("bNome").value.trim() || "Budget"; o.ano = parseInt($("bAno").value,10) || ano; o.criadoEm = new Date().toISOString();
+          closeModal(); bgSel[m.id] = o.id; bgSave(o).then(function(){ toast(dupOf ? "Budget duplicado" : "Budget criado"); });
+        };
+      });
+  });
+}
+function bgLinhaDlg(o, l, g){
+  var isNew = !l; l = l ? JSON.parse(JSON.stringify(l)) : {id:uid(), g:g, nome:"", modo: g==="deducao"||g==="ir" ? "pct" : g==="receita" ? "cresc" : "fixo", base: g==="ir" ? "lair" : "rb"};
+  var outras = (o.linhas||[]).filter(function(x){ return x.id!==l.id; });
+  var baseOpts = [["rb","Receita bruta"],["rl","Receita líquida"],["mc","Margem de contribuição"],["lair","LAIR (lucro antes do IR)"]].concat(outras.map(function(x){ return [x.id, "Linha: "+(x.nome||"(sem nome)")]; }));
+  openModal('<div class="dlg-h"><h3>'+(isNew?'Nova linha':'Editar linha')+'</h3><p>'+esc((BG_GRUPOS.filter(function(x){ return x.k===l.g; })[0]||{}).t||"")+'</p></div><div class="dlg-b"><div class="grid2">'+
+    field("lNome","Nome da linha",l.nome,{full:true, extra:'placeholder="Ex.: Assinaturas, Aluguel, Salários do comercial"'})+
+    '<div class="full"><label class="lbl" for="lGrupo">Grupo do DRE</label><select class="inp" id="lGrupo">'+BG_GRUPOS.map(function(x){ return '<option value="'+x.k+'"'+(x.k===l.g?' selected':'')+'>'+esc(x.t)+'</option>'; }).join("")+'</select></div>'+
+    '<div class="full"><span class="lbl">Como calcular</span><div class="bgmodos">'+BG_MODOS.map(function(x){ return '<label class="'+(l.modo===x[0]?'on':'')+'"><input type="radio" name="lModo" value="'+x[0]+'"'+(l.modo===x[0]?' checked':'')+'><b>'+x[1]+'</b><small>'+x[2]+'</small></label>'; }).join("")+'</div></div>'+
+    '<div class="full bgmf" data-mf="fixo"><div class="grid4"><div style="grid-column:span 2"><label class="lbl" for="lV">Valor mensal (R$)</label><input class="inp" id="lV" inputmode="decimal" value="'+esc(l.v||"")+'"></div><div><label class="lbl" for="lRm">Reajuste a partir de</label><select class="inp" id="lRm"><option value="">Sem reajuste</option>'+MES_C.map(function(x, i){ return '<option value="'+i+'"'+(String(l.reajMes)===String(i)?' selected':'')+'>'+x+'</option>'; }).join("")+'</select></div><div><label class="lbl" for="lRp">Reajuste (%)</label><input class="inp" id="lRp" inputmode="decimal" value="'+esc(l.reajPct||"")+'"></div></div></div>'+
+    '<div class="full bgmf" data-mf="cresc"><div class="grid2"><div><label class="lbl" for="lV2">Valor no 1º mês (R$)</label><input class="inp" id="lV2" inputmode="decimal" value="'+esc(l.v||"")+'"></div><div><label class="lbl" for="lC">Crescimento ao mês (%)</label><input class="inp" id="lC" inputmode="decimal" value="'+esc(l.cresc||"")+'" placeholder="Ex.: 2 ou -1"></div></div></div>'+
+    '<div class="full bgmf" data-mf="qxp"><div class="grid4"><div><label class="lbl" for="lQ">Quantidade no 1º mês</label><input class="inp" id="lQ" inputmode="decimal" value="'+esc(l.q||"")+'"></div><div><label class="lbl" for="lP">Preço / ticket (R$)</label><input class="inp" id="lP" inputmode="decimal" value="'+esc(l.p||"")+'"></div><div style="grid-column:span 2"><label class="lbl" for="lQc">Crescimento do volume ao mês (%)</label><input class="inp" id="lQc" inputmode="decimal" value="'+esc(l.qCresc||"")+'"></div></div></div>'+
+    '<div class="full bgmf" data-mf="pct"><div class="grid2"><div><label class="lbl" for="lPc">Percentual (%)</label><input class="inp" id="lPc" inputmode="decimal" value="'+esc(l.pct||"")+'"></div><div><label class="lbl" for="lB">Sobre</label><select class="inp" id="lB">'+baseOpts.map(function(x){ return '<option value="'+esc(x[0])+'"'+((l.base||"rb")===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join("")+'</select></div></div></div>'+
+    '<div class="full bgmf" data-mf="manual"><p class="sub" style="margin:0">Os valores de cada mês são digitados direto na tabela do DRE.'+(l.modo!=="manual"?' Os valores calculados hoje serão copiados para você ajustar.':'')+'</p></div>'+
+    '</div></div><div class="dlg-f">'+(isNew?'<span></span>':'<button class="btn danger" id="lDel" type="button">Excluir linha</button>')+'<div style="display:flex;gap:8px"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cYes" type="button">'+(isNew?'Adicionar':'Salvar')+'</button></div></div>', function(){
+      var show = function(){ var md = document.querySelector('input[name=lModo]:checked').value; document.querySelectorAll(".bgmf").forEach(function(x){ x.hidden = x.dataset.mf!==md; }); document.querySelectorAll(".bgmodos label").forEach(function(x){ x.classList.toggle("on", x.querySelector("input").checked); }); };
+      document.querySelectorAll('input[name=lModo]').forEach(function(r){ r.onchange = show; }); show();
+      ["lV","lV2","lP"].forEach(function(id){ var i = $(id); i.onblur = function(){ if(i.value.trim()) i.value = money2(parseBR(i.value)); }; });
+      $("cNo").onclick = closeModal;
+      if($("lDel")) $("lDel").onclick = function(){ var usado = (o.linhas||[]).filter(function(x){ return x.base===l.id; }); closeModal(); confirmDlg("Excluir a linha “"+(l.nome||"")+"”?", usado.length ? "Atenção: "+usado.map(function(x){ return x.nome; }).join(", ")+" é calculada como % desta linha e passará a usar a receita bruta." : "A linha sai do DRE deste budget.", "Excluir", function(){ o.linhas = (o.linhas||[]).filter(function(x){ return x.id!==l.id; }); o.linhas.forEach(function(x){ if(x.base===l.id) x.base = "rb"; }); bgSave(o); }); };
+      $("cYes").onclick = function(){
+        var md = document.querySelector('input[name=lModo]:checked').value, nome = $("lNome").value.trim(); if(!nome){ $("lNome").focus(); return; }
+        var prevCalc = (md==="manual" && l.modo!=="manual" && !isNew) ? (bgCalc(o).lin[l.id]||[]) : null;
+        l.nome = nome; l.g = $("lGrupo").value; l.modo = md;
+        if(md==="fixo"){ l.v = $("lV").value.trim(); l.reajMes = $("lRm").value; l.reajPct = $("lRp").value.trim(); }
+        if(md==="cresc"){ l.v = $("lV2").value.trim(); l.cresc = $("lC").value.trim(); }
+        if(md==="qxp"){ l.q = $("lQ").value.trim(); l.p = $("lP").value.trim(); l.qCresc = $("lQc").value.trim(); }
+        if(md==="pct"){ l.pct = $("lPc").value.trim(); l.base = $("lB").value; }
+        if(md==="manual"){ if(!l.meses || prevCalc) l.meses = (prevCalc || []).map(function(x){ return x ? money2(x) : ""; }); if(!l.meses.length) l.meses = ["","","","","","","","","","","",""]; }
+        var arr = (o.linhas||[]).slice(); var i = arr.map(function(x){ return x.id; }).indexOf(l.id);
+        if(i>-1) arr[i] = l; else arr.push(l);
+        o.linhas = arr; closeModal(); bgSave(o);
+      };
+      setTimeout(function(){ $("lNome").focus(); }, 30);
+    }, "wide");
+}
+function bgCsv(o, m){
+  var c = bgCalc(o), q = function(t){ t = String(t==null?"":t); return /[;"\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
+  var n = function(x){ return (Math.round(x*100)/100).toFixed(2).replace(".", ","); };
+  var rows = [["DRE · "+(o.nome||"Budget")+" · "+menteeName(m)].concat(MES_C.map(function(x){ return x+"/"+o.ano; })).concat(["Total"])];
+  BG_GRUPOS.forEach(function(gr){
+    rows.push([gr.t].concat(c.g[gr.k].map(function(x){ return n(gr.sinal*x); })).concat([n(gr.sinal*c.g[gr.k].reduce(function(s,x){ return s+x; },0))]));
+    (o.linhas||[]).filter(function(l){ return l.g===gr.k; }).forEach(function(l){ var a = c.lin[l.id]||[]; rows.push(["   "+l.nome].concat(a.map(n)).concat([n(a.reduce(function(s,x){ return s+x; },0))])); });
+    if(gr.sub){ var key = {"Receita líquida":"rl","Margem de contribuição":"mc","EBITDA":"ebitda","Lucro antes do IR (LAIR)":"lair","Lucro líquido":"ll"}[gr.sub]; rows.push(["= "+gr.sub].concat(c.tot[key].map(n)).concat([n(c.A[key])])); }
+  });
+  var csv = "﻿" + rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n");
+  var name = ("DRE "+(o.nome||"Budget")+" - "+menteeName(m)).replace(/[\\\/:*?"<>|]+/g,"-")+".csv";
+  if(downloadsApi) downloadsApi.save({filename:name, data:csv}).then(function(){ toast("Planilha salva"); }, function(e){ if(e && e.code!=="declined") toast("Não foi possível salvar a planilha"); });
+  else { try { var url = URL.createObjectURL(new Blob([csv], {type:"text/csv"})), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); } catch(e){ toast("Não foi possível salvar a planilha"); } }
+}
+function bgAct(a, el){
+  var m = mentee(R.mid); if(!m) return; var o = bgCur();
+  if(a==="bgNovo") return bgNovo(m);
+  if(!o) return;
+  if(a==="bgDup") return bgNovo(m, o);
+  if(a==="bgCsv") return bgCsv(o, m);
+  if(a==="bgDel") return confirmDlg("Excluir “"+(o.nome||"Budget")+"”?", "Todas as linhas e valores deste budget serão excluídos.", "Excluir", function(){ remove("orcamentos", o.id).then(function(){ delete bgSel[m.id]; toast("Budget excluído"); }); });
+  if(a==="bgLinhaNova") return bgLinhaDlg(o, null, el.dataset.g);
+  if(a==="bgLinhaEdit"){ var l = (o.linhas||[]).filter(function(x){ return x.id===el.dataset.l; })[0]; if(l) bgLinhaDlg(o, l); return; }
+}
+function bindBudget(m){
+  var pk = $("bgPick"); if(pk) pk.onchange = function(){ bgSel[m.id] = pk.value; render(true); };
+  var o = bgCur(); if(!o) return;
+  document.querySelectorAll(".bgcell").forEach(function(inp){
+    inp.onfocus = function(){ inp.select(); };
+    inp.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); var cells = Array.prototype.slice.call(document.querySelectorAll('.bgcell[data-l="'+inp.dataset.l+'"]')); var nx = cells[cells.indexOf(inp)+1]; if(nx) nx.focus(); else inp.blur(); } };
+    inp.onchange = function(){
+      var cur = bgCur(); if(!cur) return; var l = (cur.linhas||[]).filter(function(x){ return x.id===inp.dataset.l; })[0]; if(!l) return;
+      var v = inp.value.trim(); if(/^=/.test(v)) v = v.slice(1);
+      l.meses = (l.meses||[]).slice(); while(l.meses.length<12) l.meses.push("");
+      l.meses[+inp.dataset.mi] = v ? money2(parseBR(v)) : "";
+      // colar uma linha inteira (valores separados por tab ou ;) a partir deste mês
+      if(/[\t;]/.test(inp.value)){ inp.value.split(/[\t;]/).forEach(function(x, k){ var mi = +inp.dataset.mi + k; if(mi<12) l.meses[mi] = x.trim() ? money2(parseBR(x)) : ""; }); }
+      bgSave(cur);
+    };
+  });
+  var nt = $("bgNotas"); if(nt) nt.onchange = function(){ var cur = bgCur(); if(cur){ cur.notas = nt.value; bgSave(cur); } };
 }
 
 /* ---------- Drawer da mentoria ---------- */
