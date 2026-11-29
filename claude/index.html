@@ -191,6 +191,8 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .bgadd{border:1px dashed var(--line);background:none;border-radius:999px;font-size:11px;font-weight:700;color:var(--aqua);padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}.bgadd:hover{border-color:var(--gold)}
 .bgtab tr.bge td{padding:6px 8px 6px 20px}
 .bgtab td.in{padding:2px 3px}.bgcell{width:78px;border:1px solid transparent;background:#fbf8ef;border-radius:6px;padding:4px 6px;text-align:right;font:inherit;font-size:12.5px}.bgcell:focus{outline:none;border-color:var(--gold);background:#fff}
+.bgcls{width:100%;border-collapse:collapse;font-size:13px}.bgcls th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}.bgcls td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.bgcls tr.h td{background:#f1f5f6;font-weight:700;color:var(--aqua);font-size:12px}.bgcls select{padding:6px 8px;font-size:13px}.bgcls select.chg{border-color:var(--gold);background:#fbf6ea}.bgcls .iNm{padding:6px 8px;font-size:13px;width:100%}.bgcls td:nth-child(2){width:50%}.bgcls small{display:block;font-size:11px;color:var(--muted);margin-top:2px}.bgcls tr.off td{opacity:.45}
+.imptot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);background:#f6f8f9;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}.imptot b{color:var(--aqua)}.imptot .ok{color:var(--ok);font-weight:700}.imptot .dif{color:#9a6b12;font-weight:700}
 .bgmodos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bgmodos label{border:1.5px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;display:grid;gap:4px}.bgmodos label.on{border-color:var(--gold);background:rgba(186,146,57,.08)}.bgmodos input{display:none}.bgmodos b{font-size:13px;color:var(--aqua)}.bgmodos small{font-size:11.5px;color:var(--muted);line-height:1.35}
 @media (max-width:900px){.bgmodos{grid-template-columns:1fr 1fr}}
 .nbadge{margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
@@ -1359,7 +1361,7 @@ function act(a, el, e){
   if(a==="finPrev"){ finMes -= 3; return render(); }
   if(a==="finNext"){ finMes += 3; return render(); }
   if(/^a[A-Z]/.test(a)) return acessoAct(a, el);
-  if(["bgNovo","bgDup","bgCsv","bgDel","bgLinhaNova","bgLinhaEdit"].indexOf(a)>-1) return bgAct(a, el);
+  if(["bgNovo","bgImp","bgClass","bgDup","bgCsv","bgDel","bgLinhaNova","bgLinhaEdit"].indexOf(a)>-1) return bgAct(a, el);
   if(["novaOpp","oppMove","fuNovo","oppSalvar","fuAdd","fuDel","propNova","propAbrir","propPdf"].indexOf(a)>-1) return oppAct(a, el);
   if(a==="gcToggle"){ gcSetAuto(el.checked); GC.msg=""; if(el.checked) toast("Sincronização automática ligada"); return render(); }
   if(a==="gcSyncAll") return gcSyncAll();
@@ -2091,18 +2093,19 @@ function propPreview(p){
    Budget · DRE / orçamento simulado (por mentorado)
    ========================================================= */
 var BG_GRUPOS = [
-  {k:"receita",   t:"Receita bruta",                                  sinal:1},
-  {k:"deducao",   t:"(-) Deduções e impostos sobre vendas",            sinal:-1, sub:"Receita líquida"},
-  {k:"variavel",  t:"(-) Custos variáveis (CMV/CSP, comissões, taxas)", sinal:-1, sub:"Margem de contribuição"},
-  {k:"pessoal",   t:"(-) Pessoal",                                      sinal:-1},
-  {k:"ocupacao",  t:"(-) Ocupação e estrutura",                         sinal:-1},
-  {k:"admin",     t:"(-) Administrativas e sistemas",                   sinal:-1},
-  {k:"comercial", t:"(-) Comercial e marketing",                        sinal:-1},
-  {k:"outras",    t:"(-) Outras despesas operacionais",                 sinal:-1, sub:"EBITDA"},
-  {k:"financeiro",t:"(-) Resultado financeiro e depreciação",           sinal:-1, sub:"Lucro antes do IR (LAIR)"},
-  {k:"ir",        t:"(-) IR e CSLL",                                    sinal:-1, sub:"Lucro líquido"}
+  {k:"receita",    t:"Receita bruta",                                      sinal:1},
+  {k:"deducao",    t:"(-) Impostos e deduções sobre vendas",                sinal:-1, sub:"Receita líquida", sk:"rl"},
+  {k:"custo_var",  t:"(-) Custos variáveis",                               sinal:-1},
+  {k:"desp_var",   t:"(-) Despesas variáveis",                             sinal:-1, sub:"Margem de contribuição", sk:"mc"},
+  {k:"custo_fixo", t:"(-) Custos fixos",                                   sinal:-1},
+  {k:"desp_fixa",  t:"(-) Despesas fixas",                                 sinal:-1, sub:"EBITDA (antes do pró-labore)", sk:"ebitda"},
+  {k:"prolabore",  t:"(-) Pró-labore e retiradas dos sócios",              sinal:-1, sub:"Resultado após pró-labore", sk:"rop"},
+  {k:"financeiro", t:"(-) Resultado financeiro, depreciação e não recorrentes", sinal:-1, sub:"Lucro antes do IR (LAIR)", sk:"lair"},
+  {k:"ir",         t:"(-) IR e CSLL",                                      sinal:-1, sub:"Lucro líquido", sk:"ll"}
 ];
-var BG_FIXOS = ["pessoal","ocupacao","admin","comercial","outras"];
+var BG_FIXOS = ["custo_fixo","desp_fixa"];
+var BG_LEGADO = {variavel:"custo_var", pessoal:"desp_fixa", ocupacao:"desp_fixa", admin:"desp_fixa", comercial:"desp_var", outras:"desp_fixa"};
+function bgNorm(o){ (o.linhas||[]).forEach(function(l){ if(BG_LEGADO[l.g]) l.g = BG_LEGADO[l.g]; }); return o; }
 var BG_MODOS = [
   ["fixo","Valor fixo por mês","O mesmo valor todo mês, com reajuste opcional a partir de um mês."],
   ["cresc","Valor inicial + crescimento","Começa num valor e cresce (ou cai) um % a cada mês."],
@@ -2110,7 +2113,7 @@ var BG_MODOS = [
   ["pct","% de outra linha","Percentual da receita bruta, receita líquida, LAIR ou de outra linha."],
   ["manual","Mês a mês","Você digita o valor de cada mês na própria tabela."]];
 var MES_C = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
-function bgOf(mid){ return D.orcamentos.filter(function(o){ return o.mid===mid; }).sort(function(a,b){ return (b.ano||0)-(a.ano||0) || (b.criadoEm||"").localeCompare(a.criadoEm||""); }); }
+function bgOf(mid){ return D.orcamentos.filter(function(o){ return o.mid===mid; }).map(bgNorm).sort(function(a,b){ return (b.ano||0)-(a.ano||0) || (b.criadoEm||"").localeCompare(a.criadoEm||""); }); }
 function bgNum(v){ return parseBR(v||""); }
 function bgFmt(n){ if(!n) return "–"; var a = Math.round(Math.abs(n)); return (n<0?"-":"")+a.toLocaleString("pt-BR"); }
 function bgPct(n){ return isFinite(n) ? (Math.round(n*10)/10).toLocaleString("pt-BR")+"%" : "–"; }
@@ -2118,7 +2121,7 @@ function bgPct(n){ return isFinite(n) ? (Math.round(n*10)/10).toLocaleString("pt
 function bgCalc(o){
   var L = o.linhas||[], lin = {}, z = function(){ return [0,0,0,0,0,0,0,0,0,0,0,0]; };
   var g = {}; BG_GRUPOS.forEach(function(x){ g[x.k] = z(); });
-  var tot = {rb:z(), rl:z(), mc:z(), ebitda:z(), lair:z(), ll:z()};
+  var tot = {rb:z(), rl:z(), mc:z(), ebitda:z(), rop:z(), lair:z(), ll:z()};
   var base = function(l){ return l.base||"rb"; };
   var simple = function(l, m){
     if(l.modo==="manual") return bgNum((l.meses||[])[m]);
@@ -2136,13 +2139,14 @@ function bgCalc(o){
   };
   calcGroup("receita"); for(var m=0;m<12;m++) tot.rb[m] = g.receita[m];
   calcGroup("deducao"); for(m=0;m<12;m++) tot.rl[m] = tot.rb[m] - g.deducao[m];
-  calcGroup("variavel"); for(m=0;m<12;m++) tot.mc[m] = tot.rl[m] - g.variavel[m];
+  calcGroup("custo_var"); calcGroup("desp_var"); for(m=0;m<12;m++) tot.mc[m] = tot.rl[m] - g.custo_var[m] - g.desp_var[m];
   BG_FIXOS.forEach(calcGroup); for(m=0;m<12;m++) tot.ebitda[m] = tot.mc[m] - BG_FIXOS.reduce(function(s,k){ return s+g[k][m]; }, 0);
-  calcGroup("financeiro"); for(m=0;m<12;m++) tot.lair[m] = tot.ebitda[m] - g.financeiro[m];
+  calcGroup("prolabore"); for(m=0;m<12;m++) tot.rop[m] = tot.ebitda[m] - g.prolabore[m];
+  calcGroup("financeiro"); for(m=0;m<12;m++) tot.lair[m] = tot.rop[m] - g.financeiro[m];
   calcGroup("ir"); for(m=0;m<12;m++) tot.ll[m] = tot.lair[m] - g.ir[m];
   var sum = function(a){ return a.reduce(function(s,x){ return s+x; }, 0); };
   var A = {}; Object.keys(tot).forEach(function(k){ A[k] = sum(tot[k]); });
-  var fixos = BG_FIXOS.reduce(function(s,k){ return s+sum(g[k]); }, 0) + sum(g.financeiro);
+  var fixos = BG_FIXOS.reduce(function(s,k){ return s+sum(g[k]); }, 0) + sum(g.prolabore) + sum(g.financeiro);
   var mcPct = A.rb ? A.mc/A.rb : 0;
   return {lin:lin, g:g, tot:tot, A:A, fixos:fixos, mcPct:mcPct, pe: mcPct>0 ? fixos/12/mcPct : null};
 }
@@ -2157,18 +2161,20 @@ function bgDescr(l, o){
   return "R$ "+bgFmt(bgNum(l.v))+"/mês"+(l.reajMes!=null && l.reajMes!=="" && bgNum(l.reajPct) ? " · +"+bgPct(bgNum(l.reajPct))+" a partir de "+MES_C[+l.reajMes] : "");
 }
 var bgSel = {};
+function sumA(a){ return (a||[]).reduce(function(s,x){ return s+x; }, 0); }
 function tabBudget(m){
   var os = bgOf(m.id), o = os.filter(function(x){ return x.id===bgSel[m.id]; })[0] || os[0];
   var h = '<div class="bgtop"><div><h3 style="margin:0;color:var(--aqua)">Budget · DRE e orçamento simulado</h3><span class="sub" style="margin:0">Receitas, deduções, custos e despesas mês a mês, com resultado e indicadores calculados.</span></div>'+
     '<div class="bgacts">'+(os.length>1?'<select class="inp" id="bgPick">'+os.map(function(x){ return '<option value="'+esc(x.id)+'"'+(o && x.id===o.id?' selected':'')+'>'+esc(x.nome||("Budget "+x.ano))+'</option>'; }).join("")+'</select>':'')+
-    '<button class="btn pri sm" data-act="bgNovo" type="button">'+ICON.plus+'Novo budget</button>'+(o?'<button class="btn sm" data-act="bgDup" type="button">Duplicar</button><button class="btn sm" data-act="bgCsv" type="button">Exportar planilha</button><button class="btn sm ghost danger" data-act="bgDel" type="button" title="Excluir budget">×</button>':'')+'</div></div>';
-  if(!o) return h + '<div class="card"><div class="empty"><b>Nenhum budget ainda</b>Monte o DRE projetado da empresa: linhas de receita, impostos, custos variáveis e despesas fixas. O sistema calcula receita líquida, margem de contribuição, EBITDA, lucro líquido e ponto de equilíbrio.<br><br><button class="btn pri" data-act="bgNovo">'+ICON.plus+'Criar o primeiro budget</button></div></div>';
+    '<button class="btn pri sm" data-act="bgNovo" type="button">'+ICON.plus+'Novo budget</button><button class="btn sm" data-act="bgImp" type="button">Importar DRE (Excel)</button>'+(o?'<button class="btn sm" data-act="bgClass" type="button">Classificar contas</button><button class="btn sm" data-act="bgDup" type="button">Duplicar</button><button class="btn sm" data-act="bgCsv" type="button">Exportar planilha</button><button class="btn sm ghost danger" data-act="bgDel" type="button" title="Excluir budget">×</button>':'')+'</div></div>';
+  if(!o) return h + '<div class="card"><div class="empty"><b>Nenhum budget ainda</b>Monte o DRE projetado da empresa: linhas de receita, impostos, custos variáveis e despesas fixas. O sistema calcula receita líquida, margem de contribuição, EBITDA, lucro líquido e ponto de equilíbrio.<br><br><button class="btn pri" data-act="bgNovo">'+ICON.plus+'Criar o primeiro budget</button> <button class="btn" data-act="bgImp">Importar DRE de uma planilha</button></div></div>';
   var c = bgCalc(o), A = c.A, rb = A.rb || 0;
   var kp = function(v, lbl, pct, cls){ return '<div class="kpi'+(cls?" "+cls:"")+'"><div class="v">'+v+'</div><div class="k">'+lbl+(pct!=null?' · <b>'+bgPct(pct)+'</b>':'')+'</div></div>'; };
-  h += '<div class="kpis">'+kp(esc(brl(rb)), "Receita bruta no ano", null, "dark")+kp(esc(brl(A.mc)), "Margem de contribuição", rb?A.mc/rb*100:0)+kp(esc(brl(A.ebitda)), "EBITDA", rb?A.ebitda/rb*100:0)+kp('<span style="color:'+(A.ll<0?"var(--danger)":"var(--ok)")+'">'+esc(brl(A.ll))+'</span>', "Lucro líquido", rb?A.ll/rb*100:0, "gold")+'</div>';
+  h += '<div class="kpis">'+kp(esc(brl(rb)), "Receita bruta no ano", null, "dark")+kp(esc(brl(A.mc)), "Margem de contribuição", rb?A.mc/rb*100:0)+kp(esc(brl(A.ebitda)), "EBITDA antes do pró-labore", rb?A.ebitda/rb*100:0)+kp('<span style="color:'+(A.ll<0?"var(--danger)":"var(--ok)")+'">'+esc(brl(A.ll))+'</span>', "Lucro líquido", rb?A.ll/rb*100:0, "gold")+'</div>';
   var cvL = m.resumo && m.resumo.lucroPct!=null && m.resumo.lucroPct!=="" ? m.resumo.lucroPct : null;
   h += '<div class="bginfo">'+(c.pe!=null?'<span>Ponto de equilíbrio: <b>'+esc(brl(c.pe))+'/mês</b> de receita bruta (média do ano)</span>':'<span>Ponto de equilíbrio: margem de contribuição negativa ou zero</span>')+
-    '<span>Custos e despesas fixas: <b>'+esc(brl(c.fixos/12))+'/mês</b></span>'+(cvL!=null?'<span>Canvas FWG hoje: lucro líquido de <b>'+fmtN(cvL)+'%</b></span>':'')+'</div>';
+    '<span>Fixos (custos, despesas e pró-labore): <b>'+esc(brl(c.fixos/12))+'/mês</b></span>'+
+    '<span>Variáveis: <b>'+esc(rb?bgPct((sumA(c.g.custo_var)+sumA(c.g.desp_var))/rb*100):"–")+'</b> da receita</span>'+(cvL!=null?'<span>Canvas FWG hoje: lucro líquido de <b>'+fmtN(cvL)+'%</b></span>':'')+'</div>';
   h += bgChart(c);
   // tabela DRE
   var mesHead = MES_C.map(function(x){ return '<th>'+x+'/'+String(o.ano||"").slice(2)+'</th>'; }).join("");
@@ -2184,7 +2190,7 @@ function tabBudget(m){
         '<td class="bgt">'+bgFmt(arr.reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(arr.reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
     });
     if(!ls.length) body += '<tr class="bgl bge"><td class="bgn" colspan="15"><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ Adicionar linha</button></td></tr>';
-    if(gr.sub){ var key = {"Receita líquida":"rl","Margem de contribuição":"mc","EBITDA":"ebitda","Lucro antes do IR (LAIR)":"lair","Lucro líquido":"ll"}[gr.sub]; body += row("bgs"+(key==="ll"?" bgll":""), esc("= "+gr.sub), c.tot[key]); }
+    if(gr.sub) body += row("bgs"+(gr.sk==="ll"?" bgll":""), esc("= "+gr.sub), c.tot[gr.sk]);
   });
   h += '<div class="card bgcard"><div class="bgwrap"><table class="bgtab"><thead><tr><th class="bgn">'+esc(o.nome||"Budget")+'</th>'+mesHead+'<th class="bgt">Total</th><th class="bgp">% RB</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
   h += '<div class="card" style="margin-top:14px"><div class="card-b"><label class="lbl" for="bgNotas">Premissas e observações</label><textarea class="inp" id="bgNotas" data-o="'+esc(o.id)+'" style="min-height:70px" placeholder="Ex.: reajuste de preço em julho; contratação de 2 vendedores no 2º trimestre">'+esc(o.notas||"")+'</textarea></div></div>';
@@ -2208,18 +2214,18 @@ function bgModelo(){
   return [
     L("receita","Produto / serviço principal","cresc",{v:"",cresc:"1"}),
     L("deducao","Impostos sobre vendas","pct",{pct:"8",base:"rb"}),
-    L("variavel","CMV / custo do serviço prestado","pct",{pct:"35",base:"rl"}),
-    L("variavel","Comissões de vendas","pct",{pct:"3",base:"rb"}),
-    L("variavel","Taxas de cartão e meios de pagamento","pct",{pct:"2",base:"rb"}),
-    L("pessoal","Salários","fixo",{v:""}),
-    L("pessoal","Encargos e benefícios","pct",{pct:"70",base:"__sal"}),
-    L("pessoal","Pró-labore","fixo",{v:""}),
-    L("ocupacao","Aluguel e condomínio","fixo",{v:""}),
-    L("ocupacao","Energia, água e internet","fixo",{v:""}),
-    L("admin","Contabilidade e jurídico","fixo",{v:""}),
-    L("admin","Sistemas e softwares","fixo",{v:""}),
-    L("comercial","Marketing e mídia","pct",{pct:"3",base:"rb"}),
-    L("outras","Outras despesas","fixo",{v:""}),
+    L("custo_var","CMV / insumos e materiais","pct",{pct:"30",base:"rl"}),
+    L("desp_var","Comissões de vendas","pct",{pct:"3",base:"rb"}),
+    L("desp_var","Taxas de cartão e meios de pagamento","pct",{pct:"2",base:"rb"}),
+    L("desp_var","Marketing e mídia","pct",{pct:"3",base:"rb"}),
+    L("custo_fixo","Salários da operação","fixo",{v:""}),
+    L("custo_fixo","Encargos e benefícios da operação","pct",{pct:"70",base:"__sal"}),
+    L("desp_fixa","Salários administrativos","fixo",{v:""}),
+    L("desp_fixa","Aluguel e condomínio","fixo",{v:""}),
+    L("desp_fixa","Energia, água e internet","fixo",{v:""}),
+    L("desp_fixa","Contabilidade e jurídico","fixo",{v:""}),
+    L("desp_fixa","Sistemas e softwares","fixo",{v:""}),
+    L("prolabore","Pró-labore dos sócios","fixo",{v:""}),
     L("financeiro","Juros e tarifas bancárias","fixo",{v:""}),
     L("ir","IR e CSLL (se Lucro Presumido/Real)","pct",{pct:"0",base:"lair"})
   ];
@@ -2241,7 +2247,7 @@ function bgNovo(m, dupOf){
           if(dupOf){ o = JSON.parse(JSON.stringify(strip(dupOf))); var map = {}; (o.linhas||[]).forEach(function(l){ var n = uid(); map[l.id] = n; l.id = n; }); (o.linhas||[]).forEach(function(l){ if(map[l.base]) l.base = map[l.base]; }); }
           else {
             var modelo = document.querySelector('input[name=bBase]:checked').value==="modelo", L = modelo ? bgModelo() : [];
-            var sal = L.filter(function(l){ return l.nome==="Salários"; })[0]; L.forEach(function(l){ if(l.base==="__sal") l.base = sal ? sal.id : "rb"; });
+            var sal = L.filter(function(l){ return l.nome==="Salários da operação"; })[0]; L.forEach(function(l){ if(l.base==="__sal") l.base = sal ? sal.id : "rb"; });
             if($("bBus") && $("bBus").checked){ L = L.filter(function(l){ return l.g!=="receita"; }); bus.slice().reverse().forEach(function(b){ L.unshift({id:uid(), g:"receita", nome:b.nome.trim(), modo:"cresc", v:money2(parseBR(b.mensal)), cresc:"0"}); }); }
             o = {mid:m.id, linhas:L, notas:""};
           }
@@ -2293,7 +2299,7 @@ function bgCsv(o, m){
   BG_GRUPOS.forEach(function(gr){
     rows.push([gr.t].concat(c.g[gr.k].map(function(x){ return n(gr.sinal*x); })).concat([n(gr.sinal*c.g[gr.k].reduce(function(s,x){ return s+x; },0))]));
     (o.linhas||[]).filter(function(l){ return l.g===gr.k; }).forEach(function(l){ var a = c.lin[l.id]||[]; rows.push(["   "+l.nome].concat(a.map(n)).concat([n(a.reduce(function(s,x){ return s+x; },0))])); });
-    if(gr.sub){ var key = {"Receita líquida":"rl","Margem de contribuição":"mc","EBITDA":"ebitda","Lucro antes do IR (LAIR)":"lair","Lucro líquido":"ll"}[gr.sub]; rows.push(["= "+gr.sub].concat(c.tot[key].map(n)).concat([n(c.A[key])])); }
+    if(gr.sub) rows.push(["= "+gr.sub].concat(c.tot[gr.sk].map(n)).concat([n(c.A[gr.sk])]));
   });
   var csv = "﻿" + rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n");
   var name = ("DRE "+(o.nome||"Budget")+" - "+menteeName(m)).replace(/[\\\/:*?"<>|]+/g,"-")+".csv";
@@ -2303,9 +2309,11 @@ function bgCsv(o, m){
 function bgAct(a, el){
   var m = mentee(R.mid); if(!m) return; var o = bgCur();
   if(a==="bgNovo") return bgNovo(m);
+  if(a==="bgImp") return bgImportPick(m);
   if(!o) return;
   if(a==="bgDup") return bgNovo(m, o);
   if(a==="bgCsv") return bgCsv(o, m);
+  if(a==="bgClass") return bgClassDlg(o);
   if(a==="bgDel") return confirmDlg("Excluir “"+(o.nome||"Budget")+"”?", "Todas as linhas e valores deste budget serão excluídos.", "Excluir", function(){ remove("orcamentos", o.id).then(function(){ delete bgSel[m.id]; toast("Budget excluído"); }); });
   if(a==="bgLinhaNova") return bgLinhaDlg(o, null, el.dataset.g);
   if(a==="bgLinhaEdit"){ var l = (o.linhas||[]).filter(function(x){ return x.id===el.dataset.l; })[0]; if(l) bgLinhaDlg(o, l); return; }
@@ -2327,6 +2335,181 @@ function bindBudget(m){
     };
   });
   var nt = $("bgNotas"); if(nt) nt.onchange = function(){ var cur = bgCur(); if(cur){ cur.notas = nt.value; bgSave(cur); } };
+}
+
+/* ---------- Classificar contas (mover linhas entre grupos) ---------- */
+function bgClassDlg(o){
+  var ls = (o.linhas||[]);
+  if(!ls.length){ toast("Este budget ainda não tem linhas"); return; }
+  var c = bgCalc(o);
+  var opt = function(sel){ return BG_GRUPOS.map(function(x){ return '<option value="'+x.k+'"'+(x.k===sel?' selected':'')+'>'+esc(x.t.replace(/^\(-\)\s*/,""))+'</option>'; }).join(""); };
+  openModal('<div class="dlg-h"><h3>Classificar contas · '+esc(o.nome||"Budget")+'</h3><p>Escolha em que grupo do DRE cada conta entra. Custos e despesas variáveis acompanham a receita e formam a margem de contribuição; custos e despesas fixos entram no ponto de equilíbrio.</p></div><div class="dlg-b"><table class="bgcls"><thead><tr><th>Conta</th><th style="text-align:right">Total no ano</th><th>Grupo</th></tr></thead><tbody>'+
+    BG_GRUPOS.map(function(gr){ var L = ls.filter(function(l){ return l.g===gr.k; }); if(!L.length) return ""; return '<tr class="h"><td colspan="3">'+esc(gr.t)+'</td></tr>'+L.map(function(l){ return '<tr><td>'+esc(l.nome||"(sem nome)")+'</td><td style="text-align:right">'+bgFmt(sumA(c.lin[l.id]))+'</td><td><select class="inp bgcsel" data-l="'+esc(l.id)+'">'+opt(l.g)+'</select></td></tr>'; }).join(""); }).join("")+
+    '</tbody></table></div><div class="dlg-f"><span class="sub" id="clsN" style="margin:0"></span><div style="display:flex;gap:8px"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cYes" type="button">Salvar classificação</button></div></div>', function(){
+      var upd = function(){ var n = 0; document.querySelectorAll(".bgcsel").forEach(function(sel){ var l = ls.filter(function(x){ return x.id===sel.dataset.l; })[0]; var ch = l && l.g!==sel.value; sel.classList.toggle("chg", ch); if(ch) n++; }); $("clsN").textContent = n ? n+" conta"+(n>1?"s":"")+" mudando de grupo" : ""; };
+      document.querySelectorAll(".bgcsel").forEach(function(sel){ sel.onchange = upd; });
+      $("cNo").onclick = closeModal;
+      $("cYes").onclick = function(){ var map = {}; document.querySelectorAll(".bgcsel").forEach(function(sel){ map[sel.dataset.l] = sel.value; }); o.linhas = ls.map(function(l){ var x = Object.assign({}, l); if(map[l.id]) x.g = map[l.id]; return x; }); closeModal(); bgSave(o).then(function(){ toast("Classificação salva"); }); };
+    }, "wide");
+}
+
+/* ---------- Importar DRE de planilha (Excel .xlsx ou CSV) ---------- */
+var bgZipP = null;
+function bgZipLib(){ if(window.JSZip) return Promise.resolve(); if(!bgZipP) bgZipP = new Promise(function(res, rej){ var s = document.createElement("script"); s.src = "vendor/jszip.min.js"; s.onload = res; s.onerror = function(){ bgZipP = null; rej(new Error("não foi possível carregar o leitor de Excel")); }; document.head.appendChild(s); }); return bgZipP; }
+function bgImportPick(m){
+  var fi = $("fileIn"); fi.value = ""; fi.setAttribute("accept", ".xlsx,.csv,.txt");
+  fi.onchange = function(){ var f = fi.files[0]; fi.removeAttribute("accept"); if(!f) return; toast("Lendo a planilha…"); bgReadFile(f).then(function(sheets){ bgImportDlg(m, f.name, sheets); }, function(e){ toast("Não consegui ler o arquivo: "+(e && e.message || e)); }); };
+  fi.click();
+}
+function bgXmlDoc(t){ return new DOMParser().parseFromString(t, "application/xml"); }
+function bgTags(el, name){ return Array.prototype.slice.call(el.getElementsByTagNameNS("*", name)); }
+function bgColIdx(ref){ var m = /^([A-Z]+)/.exec(ref||""); if(!m) return -1; var n = 0; for(var i=0;i<m[1].length;i++) n = n*26 + (m[1].charCodeAt(i)-64); return n-1; }
+function bgReadFile(f){
+  if(/\.(csv|txt)$/i.test(f.name)) return f.text().then(function(t){ t = t.replace(/^﻿/, ""); var first = t.split(/\r?\n/)[0]||""; var sep = (first.match(/;/g)||[]).length >= (first.match(/,/g)||[]).length ? ";" : (first.indexOf("\t")>-1 ? "\t" : ","); return [{nome:f.name, grid:bgCsvParse(t, sep)}]; });
+  return bgZipLib().then(function(){ return f.arrayBuffer(); }).then(function(buf){ return window.JSZip.loadAsync(buf); }).then(function(zip){
+    var rd = function(p){ var e = zip.file(p); return e ? e.async("string") : Promise.resolve(""); };
+    return Promise.all([rd("xl/workbook.xml"), rd("xl/_rels/workbook.xml.rels"), rd("xl/sharedStrings.xml")]).then(function(r){
+      var wb = bgXmlDoc(r[0]), rels = bgXmlDoc(r[1] || "<x/>"), shared = r[2] ? bgTags(bgXmlDoc(r[2]), "si").map(function(si){ return bgTags(si, "t").map(function(t){ return t.textContent; }).join(""); }) : [];
+      var relMap = {}; bgTags(rels, "Relationship").forEach(function(x){ relMap[x.getAttribute("Id")] = x.getAttribute("Target"); });
+      var sheets = bgTags(wb, "sheet").map(function(s){ var rid = s.getAttribute("r:id") || s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"); var t = relMap[rid] || ""; t = t.replace(/^\//, ""); if(t.indexOf("xl/")!==0) t = "xl/"+t; return {nome:s.getAttribute("name"), path:t, oculta:s.getAttribute("state")==="hidden"}; }).filter(function(s){ return !s.oculta; });
+      if(!sheets.length) sheets = [{nome:"Planilha1", path:"xl/worksheets/sheet1.xml"}];
+      return Promise.all(sheets.map(function(sh){ return rd(sh.path).then(function(x){
+        var grid = [];
+        if(x) bgTags(bgXmlDoc(x), "row").forEach(function(row){
+          var ri = (parseInt(row.getAttribute("r"),10)||grid.length+1) - 1, line = [];
+          bgTags(row, "c").forEach(function(c, k){ var ci = c.getAttribute("r") ? bgColIdx(c.getAttribute("r")) : k, t = c.getAttribute("t"), v = bgTags(c, "v")[0], val = "";
+            if(t==="s") val = shared[parseInt(v && v.textContent,10)] || "";
+            else if(t==="inlineStr") val = bgTags(c, "t").map(function(z){ return z.textContent; }).join("");
+            else if(v) val = (t==="str" || t==="e" || t==="b") ? v.textContent : (isNaN(parseFloat(v.textContent)) ? v.textContent : parseFloat(v.textContent));
+            line[ci] = val; });
+          grid[ri] = line;
+        });
+        for(var i=0;i<grid.length;i++) if(!grid[i]) grid[i] = [];
+        return {nome:sh.nome, grid:grid};
+      }); }));
+    });
+  });
+}
+function bgCsvParse(t, sep){
+  var rows = [], row = [], cur = "", q = false;
+  for(var i=0;i<t.length;i++){ var ch = t[i];
+    if(q){ if(ch==='"'){ if(t[i+1]==='"'){ cur += '"'; i++; } else q = false; } else cur += ch; continue; }
+    if(ch==='"'){ q = true; continue; }
+    if(ch===sep){ row.push(cur); cur = ""; continue; }
+    if(ch==="\n" || ch==="\r"){ if(ch==="\r" && t[i+1]==="\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; continue; }
+    cur += ch; }
+  if(cur || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+var BG_MES_RX = {jan:0, fev:1, feb:1, mar:2, abr:3, apr:3, mai:4, may:4, jun:5, jul:6, ago:7, aug:7, set:8, sep:8, out:9, oct:9, nov:10, dez:11, dec:11};
+function bgCellNum(v){ if(typeof v==="number") return v; var s = String(v==null?"":v).trim(); if(!s || /^[-–—]+$/.test(s)) return 0; var neg = /^\(.*\)$/.test(s) || /^[-–—]/.test(s); var n = parseBR(s.replace(/[()–—]/g,"")); return neg ? -Math.abs(n) : n; }
+var BG_RX = {
+  sub: /^\s*(\(=\)|=)|^\s*%|^\s*σ|margem de contribui|ebitda|receita ap[óo]s|resultado (recorrente|final|operacional|l[íi]quido|antes|do per[íi]odo|do exerc)|^\s*resultado\s*$|lucro (l[íi]quido|bruto|operacional|antes)|^\s*total\b/i,
+  ir: /\b(irpj|csll)\b|imposto de renda|^\s*\(?[-–]?\)?\s*ir\b/i,
+  ded: /impost|tribut|dedu[çc]|devolu|abatimento|simples nacional|\bpis\b|cofins|\biss\b|icms/i,
+  pro: /pr[óo][\s-]?labore|s[óo]cios?\b|retirada|dividendo|distribui[çc][ãa]o de lucro/i,
+  fin: /resultado financeiro|despesas? financeira|receitas? financeira|juros|deprecia|amortiza|n[ãa]o[\s-]recorrente/i,
+  rec: /receita|faturamento|vendas? bruta|venda de|recorr[êe]ncia/i,
+  cus: /custo|cmv|csp|cpv|insumo|mat[ée]ria[\s-]prima|delivery|produ[çc][ãa]o|mercadoria/i,
+  dvar: /comiss|marketing|m[íi]dia|publicidade|an[úu]ncio|frete|cart[ãa]o|adquir|gateway|royalt|comercia/i
+};
+function bgClassify(label, ctx, vals, seenCost){
+  var t = label||"", c = ctx||"", tot = sumA(vals), cte = (function(){ var nz = vals.filter(function(x){ return x; }); if(nz.length<12) return false; var mx = Math.max.apply(null, nz.map(Math.abs)), mn = Math.min.apply(null, nz.map(Math.abs)); return mx>0 && (mx-mn)/mx < 0.03; })();
+  if(BG_RX.ir.test(t)) return "ir";
+  if(BG_RX.ded.test(t) && !BG_RX.ir.test(t)) return "deducao";
+  if(BG_RX.pro.test(t) || BG_RX.pro.test(c)) return "prolabore";
+  if(BG_RX.fin.test(t) || BG_RX.fin.test(c)) return "financeiro";
+  if(BG_RX.ded.test(c)) return "deducao";
+  if((BG_RX.rec.test(t) || BG_RX.rec.test(c)) && !seenCost && tot>=0) return "receita";
+  if(BG_RX.cus.test(t) || BG_RX.cus.test(c)) return cte ? "custo_fixo" : "custo_var";
+  if(BG_RX.dvar.test(t)) return "desp_var";
+  if(!seenCost && tot>0) return "receita";
+  return "desp_fixa";
+}
+function bgParseDRE(grid){
+  var hr = -1, cols = [];
+  for(var r=0; r<Math.min(grid.length, 60) && hr<0; r++){
+    var map = {}; (grid[r]||[]).forEach(function(v, ci){ var m = /^\s*([a-zç]{3})/i.exec(String(v==null?"":v)); if(m){ var k = BG_MES_RX[m[1].toLowerCase()]; if(k!=null && map[k]==null) map[k] = ci; } });
+    if(Object.keys(map).length===12){ hr = r; for(var k=0;k<12;k++) cols[k] = map[k]; }
+  }
+  if(hr<0) return {erro:"Não encontrei uma linha de cabeçalho com os 12 meses (jan, fev, mar… dez)."};
+  var ano = null; (grid[hr]||[]).concat(grid[hr-1]||[]).forEach(function(v){ var m = /(20\d\d)/.exec(String(v==null?"":v)); if(m && !ano) ano = parseInt(m[1],10); });
+  var firstMes = Math.min.apply(null, cols), rows = [];
+  for(r=hr+1; r<grid.length; r++){
+    var row = grid[r]||[], label = "";
+    for(var ci=0; ci<firstMes; ci++){ var v = row[ci]; if(v!=null && String(v).trim()!=="" && typeof v!=="number"){ label = String(v).trim(); break; } }
+    if(!label) continue;
+    var vals = cols.map(function(ci){ return bgCellNum(row[ci]); });
+    rows.push({label:label, vals:vals, sub: BG_RX.sub.test(label) && !/resultado financeiro/i.test(label), pct: /%/.test(label) && vals.every(function(x){ return Math.abs(x)<=2; })});
+  }
+  // cabeçalhos: linha cujo valor = soma das linhas seguintes (até o próximo subtotal)
+  for(var i=0;i<rows.length;i++){
+    var x = rows[i]; if(x.sub || x.pct) continue;
+    var acc = [0,0,0,0,0,0,0,0,0,0,0,0], n = 0;
+    for(var j=i+1; j<rows.length && !rows[j].sub && !rows[j].pct; j++){
+      rows[j].vals.forEach(function(v, k){ acc[k] += v; }); n++;
+      if(n>=1 && acc.every(function(v, k){ return Math.abs(v - x.vals[k]) <= 1.5; }) && (n>=2 || sumA(x.vals)!==0)){ x.header = true; x.ate = j; break; }
+    }
+  }
+  var ctx = "", ctxAte = -1, seenCost = false, linhas = [], resultado = null;
+  var neg = (function(){ var p = 0, q = 0; rows.forEach(function(x){ if(x.sub || x.pct || x.header) return; var t = sumA(x.vals); if(t<0) q++; else if(t>0) p++; }); return q > 0; })();
+  rows.forEach(function(x, idx){
+    if(idx>ctxAte) ctx = "";
+    if(x.pct) return;
+    if(x.sub){ if(/resultado|lucro/i.test(x.label)) resultado = {label:x.label, total:sumA(x.vals)}; if(!/receita/i.test(x.label)) seenCost = seenCost || /margem|ebitda|resultado|lucro/i.test(x.label); return; }
+    if(x.header){ ctx = x.label.replace(/^\s*\(\s*[-–]\s*\)\s*/, ""); ctxAte = x.ate; return; }
+    var g = bgClassify(x.label.replace(/^\s*\(\s*[-–]\s*\)\s*/, ""), ctx, x.vals, seenCost);
+    if(g!=="receita") seenCost = true;
+    var sinal = g==="receita" ? 1 : (neg ? -1 : 1);
+    linhas.push({nome:x.label.replace(/^\s*\(\s*[-–]\s*\)\s*/, ""), ctx:ctx, g:g, vals:x.vals.map(function(v){ return v*sinal; }), incluir: x.vals.some(function(v){ return v; })});
+  });
+  return {ano:ano, linhas:linhas, resultado:resultado, negativos:neg};
+}
+function bgImportDlg(m, fname, sheets){
+  var idx = 0, sh = sheets[0], P = null;
+  var parseSheet = function(){ P = bgParseDRE(sheets[idx].grid); };
+  for(var s=0; s<sheets.length; s++){ var t = bgParseDRE(sheets[s].grid); if(!t.erro){ idx = s; break; } }
+  parseSheet();
+  if(P.erro){ toast(P.erro); return; }
+  var os = bgOf(m.id), cur = os.filter(function(x){ return x.id===bgSel[m.id]; })[0] || os[0];
+  var opt = function(sel){ return BG_GRUPOS.map(function(x){ return '<option value="'+x.k+'"'+(x.k===sel?' selected':'')+'>'+esc(x.t.replace(/^\(-\)\s*/,""))+'</option>'; }).join(""); };
+  var draw = function(){
+    var nIncl = P.linhas.filter(function(l){ return l.incluir; }).length, nVaz = P.linhas.length - P.linhas.filter(function(l){ return l.vals.some(function(v){ return v; }); }).length;
+    openModal('<div class="dlg-h"><h3>Importar DRE · '+esc(fname)+'</h3><p>Encontrei '+P.linhas.length+' contas'+(P.ano?' de '+P.ano:'')+(nVaz?' ('+nVaz+' sem valor, desmarcadas)':'')+'. Os subtotais (margens, EBITDA, resultado) são recalculados pela plataforma. Confira o grupo de cada conta antes de importar.</p></div><div class="dlg-b">'+
+      (sheets.length>1?'<div style="margin-bottom:10px"><label class="lbl" for="iSh">Aba da planilha</label><select class="inp" id="iSh">'+sheets.map(function(x, i){ return '<option value="'+i+'"'+(i===idx?' selected':'')+'>'+esc(x.nome)+'</option>'; }).join("")+'</select></div>':'')+
+      '<div class="grid4" style="margin-bottom:12px">'+field("iNome","Nome do budget",(cur && false) ? "" : "DRE "+(P.ano||"")+" (importado)")+field("iAno","Ano",P.ano||new Date().getFullYear(),{extra:'type="number"'})+
+        '<div style="grid-column:span 2"><span class="lbl">Destino</span><label class="gct" style="padding:4px 0"><input type="radio" name="iDest" value="novo" checked> Criar um novo budget</label>'+(cur?'<label class="gct" style="padding:4px 0"><input type="radio" name="iDest" value="subst"> Substituir as linhas de “'+esc(cur.nome||"Budget")+'”</label>':'')+'</div></div>'+
+      '<div class="imptot" id="iTot"></div>'+
+      '<table class="bgcls"><thead><tr><th style="width:30px"></th><th>Conta</th><th style="text-align:right">Total no ano</th><th>Grupo no DRE</th></tr></thead><tbody>'+
+      P.linhas.map(function(l, i){ return '<tr class="'+(l.incluir?'':'off')+'"><td><input type="checkbox" class="iInc" data-i="'+i+'"'+(l.incluir?' checked':'')+'></td><td><input class="inp iNm" data-i="'+i+'" value="'+esc(l.nome)+'">'+(l.ctx?'<small>em '+esc(l.ctx)+'</small>':'')+'</td><td style="text-align:right">'+bgFmt(sumA(l.vals))+'</td><td><select class="inp iG" data-i="'+i+'">'+opt(l.g)+'</select></td></tr>'; }).join("")+'</tbody></table>'+
+      '</div><div class="dlg-f"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cYes" type="button">Importar '+nIncl+' contas</button></div>', function(){
+        var tot = function(){
+          var o = {linhas:bgImportLines()}, c = bgCalc(o), A = c.A, rb = A.rb||0;
+          var dif = P.resultado ? A.ll - P.resultado.total : 0, ok = P.resultado ? Math.abs(dif) <= Math.max(2, Math.abs(P.resultado.total)*0.0005) : null;
+          $("iTot").innerHTML = '<span>Receita bruta <b>'+esc(brl(rb))+'</b></span><span>Margem de contribuição <b>'+esc(brl(A.mc))+'</b>'+(rb?' ('+bgPct(A.mc/rb*100)+')':'')+'</span><span>EBITDA <b>'+esc(brl(A.ebitda))+'</b></span><span>Resultado <b>'+esc(brl(A.ll))+'</b></span>'+
+            (P.resultado ? '<span class="'+(ok?'ok':'dif')+'">'+(ok ? '✓ Confere com “'+esc(P.resultado.label)+'” da planilha'+(Math.abs(dif)>=1?' (diferença de '+esc(brl(Math.abs(dif)))+' por arredondamento)':'') : 'Planilha: “'+esc(P.resultado.label)+'” = '+esc(brl(P.resultado.total))+' · diferença de '+esc(brl(A.ll - P.resultado.total)))+'</span>' : '');
+          $("cYes").textContent = "Importar "+P.linhas.filter(function(l){ return l.incluir; }).length+" contas";
+        };
+        document.querySelectorAll(".iInc").forEach(function(cb){ cb.onchange = function(){ P.linhas[+cb.dataset.i].incluir = cb.checked; cb.closest("tr").classList.toggle("off", !cb.checked); tot(); }; });
+        document.querySelectorAll(".iG").forEach(function(sel){ sel.onchange = function(){ P.linhas[+sel.dataset.i].g = sel.value; tot(); }; });
+        document.querySelectorAll(".iNm").forEach(function(inp){ inp.onchange = function(){ P.linhas[+inp.dataset.i].nome = inp.value; }; });
+        if($("iSh")) $("iSh").onchange = function(){ idx = +$("iSh").value; parseSheet(); if(P.erro){ toast(P.erro); return; } draw(); };
+        $("cNo").onclick = closeModal;
+        $("cYes").onclick = function(){
+          var L = bgImportLines(); if(!L.length){ toast("Marque ao menos uma conta"); return; }
+          var dest = document.querySelector('input[name=iDest]:checked').value, o;
+          if(dest==="subst" && cur){ o = JSON.parse(JSON.stringify(cur)); o.linhas = L; o.ano = parseInt($("iAno").value,10) || o.ano; o.notas = (o.notas ? o.notas+"\n" : "")+"Linhas importadas de "+fname+" em "+brDate(todayISO())+"."; }
+          else o = {id:uid(), mid:m.id, nome:$("iNome").value.trim() || "DRE importado", ano:parseInt($("iAno").value,10) || P.ano || new Date().getFullYear(), linhas:L, notas:"Importado de "+fname+" em "+brDate(todayISO())+".", criadoEm:new Date().toISOString()};
+          var sub = dest==="subst" && cur;
+          var go2 = function(){ closeModal(); bgSel[m.id] = o.id; bgSave(o).then(function(){ toast(L.length+" contas importadas"); }); };
+          if(sub){ closeModal(); confirmDlg("Substituir as linhas de “"+(cur.nome||"Budget")+"”?", "As "+(cur.linhas||[]).length+" linhas atuais serão trocadas pelas "+L.length+" contas da planilha.", "Substituir", go2); }
+          else go2();
+        };
+        tot();
+      }, "wide");
+  };
+  var bgImportLines = function(){ return P.linhas.filter(function(l){ return l.incluir; }).map(function(l){ return {id:uid(), g:l.g, nome:(l.nome||"").trim() || "Conta", modo:"manual", meses:l.vals.map(function(v){ return v ? money2(v) : ""; })}; }); };
+  draw();
 }
 
 /* ---------- Drawer da mentoria ---------- */
