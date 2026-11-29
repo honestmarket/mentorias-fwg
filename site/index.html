@@ -2153,6 +2153,7 @@ function bgCalc(o){
   var base = function(l){ return l.base||"rb"; };
   var simple = function(l, m){
     if(l.prem) return l.prem.vals[m];
+    if(l.g==="deducao" && l.modo==="manual" && !l.semAjuste){ var vm = bgNum((l.meses||[])[m]), br = baseRev[m]; if(br>0) return vm/br*tot.rb[m]; var ta = sumA(baseRev); return ta>0 ? bgSumMeses(l)/ta*tot.rb[m] : vm; }
     if(l.modo==="manual") return bgNum((l.meses||[])[m]);
     if(l.modo==="cresc") return bgNum(l.v) * Math.pow(1 + bgNum(l.cresc)/100, m);
     if(l.modo==="qxp") return bgNum(l.q) * Math.pow(1 + bgNum(l.qCresc)/100, m) * bgNum(l.p);
@@ -2167,6 +2168,7 @@ function bgCalc(o){
     ls.forEach(function(l){ for(var m=0;m<12;m++) g[gk][m] += lin[l.id][m]; });
   };
   calcGroup("receita");
+  var baseRev = z(); L.forEach(function(l){ if(l.g==="receita" && !l.virtual && lin[l.id]) for(var b_=0;b_<12;b_++) baseRev[b_] += lin[l.id][b_]; });
   if(churnL){ lin[churnL.id] = g.receita.map(function(v){ return -v * churnL.churn/100; }); for(var mc_=0;mc_<12;mc_++) g.receita[mc_] += lin[churnL.id][mc_]; }
   for(var m=0;m<12;m++) tot.rb[m] = g.receita[m];
   calcGroup("deducao"); for(m=0;m<12;m++) tot.rl[m] = tot.rb[m] - g.deducao[m];
@@ -2183,7 +2185,7 @@ function bgCalc(o){
 }
 function bgDescr(l, o){
   var nm = function(id){ var x = (o.linhas||[]).filter(function(z){ return z.id===id; })[0]; return x ? x.nome : "linha"; };
-  if(l.modo==="manual") return "mês a mês";
+  if(l.modo==="manual") return l.g==="deducao" && !l.semAjuste ? "alíquota efetiva mês a mês · acompanha a receita bruta" : "mês a mês";
   if(l.modo==="cresc" && !bgNum(l.v)) return "valor a definir";
   if(l.modo==="cresc") return "R$ "+bgFmt(bgNum(l.v))+" no 1º mês · "+(bgNum(l.cresc)>=0?"+":"")+bgPct(bgNum(l.cresc))+" a.m.";
   if(l.modo==="qxp") return bgFmt(bgNum(l.q))+" × R$ "+money2(bgNum(l.p))+(bgNum(l.qCresc)?" · volume "+(bgNum(l.qCresc)>0?"+":"")+bgPct(bgNum(l.qCresc))+" a.m.":"");
@@ -2192,6 +2194,7 @@ function bgDescr(l, o){
   return "R$ "+bgFmt(bgNum(l.v))+"/mês"+(l.reajMes!=null && l.reajMes!=="" && bgNum(l.reajPct) ? " · +"+bgPct(bgNum(l.reajPct))+" a partir de "+MES_C[+l.reajMes] : "");
 }
 var bgSel = {};
+function bgSumMeses(l){ return (l.meses||[]).reduce(function(s,x){ return s+bgNum(x); }, 0); }
 function sumA(a){ return (a||[]).reduce(function(s,x){ return s+x; }, 0); }
 function tabBudget(m){
   var os = bgOf(m.id), o = os.filter(function(x){ return x.id===bgSel[m.id]; })[0] || os[0];
@@ -2220,7 +2223,7 @@ function tabBudget(m){
       var arr = c.lin[l.id] || [];
       if(l.virtual){ body += '<tr class="bgl pmv"><td class="bgn"><div class="bgline" style="cursor:default"><b>'+esc(l.nome)+'</b><small>'+(l.churn!=null ? esc(bgPct(l.churn))+' da receita bruta · premissa' : (l.prem.it.tipo==="recorrente"?'clientes na base × ticket mensal':'novos clientes × ticket médio'+(l.prem.parc>1?' em '+l.prem.parc+'x':''))+' · premissa')+'</small></div></td>'+arr.map(function(x){ return '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(arr))+'</td><td class="bgp">'+(rb?bgPct(sumA(arr)/rb*100):"–")+'</td></tr>'; return; }
       body += '<tr class="bgl"><td class="bgn"><button class="bgline" data-act="bgLinhaEdit" data-l="'+esc(l.id)+'" type="button"><b>'+esc(l.nome||"(sem nome)")+'</b><small>'+esc(bgDescr(l, o))+'</small></button></td>'+
-        arr.map(function(x, mi){ return l.modo==="manual" ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc(String((l.meses||[])[mi]||"").replace(/,00$/,""))+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
+        arr.map(function(x, mi){ return l.modo==="manual" && !(l.g==="deducao" && !l.semAjuste && (bgPremLinhas(o).length || bgChurnLinha(o))) ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc(String((l.meses||[])[mi]||"").replace(/,00$/,""))+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
         '<td class="bgt">'+bgFmt(arr.reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(arr.reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
     });
     if(!ls.length) body += '<tr class="bgl bge"><td class="bgn" colspan="15"><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ Adicionar linha</button></td></tr>';
@@ -2303,10 +2306,11 @@ function bgLinhaDlg(o, l, g){
     '<div class="full bgmf" data-mf="cresc"><div class="grid2"><div><label class="lbl" for="lV2">Valor no 1º mês (R$)</label><input class="inp" id="lV2" inputmode="decimal" value="'+esc(l.v||"")+'"></div><div><label class="lbl" for="lC">Crescimento ao mês (%)</label><input class="inp" id="lC" inputmode="decimal" value="'+esc(l.cresc||"")+'" placeholder="Ex.: 2 ou -1"></div></div></div>'+
     '<div class="full bgmf" data-mf="qxp"><div class="grid4"><div><label class="lbl" for="lQ">Quantidade no 1º mês</label><input class="inp" id="lQ" inputmode="decimal" value="'+esc(l.q||"")+'"></div><div><label class="lbl" for="lP">Preço / ticket (R$)</label><input class="inp" id="lP" inputmode="decimal" value="'+esc(l.p||"")+'"></div><div style="grid-column:span 2"><label class="lbl" for="lQc">Crescimento do volume ao mês (%)</label><input class="inp" id="lQc" inputmode="decimal" value="'+esc(l.qCresc||"")+'"></div></div></div>'+
     '<div class="full bgmf" data-mf="pct"><div class="grid2"><div><label class="lbl" for="lPc">Percentual (%)</label><input class="inp" id="lPc" inputmode="decimal" value="'+esc(l.pct||"")+'"></div><div><label class="lbl" for="lB">Sobre</label><select class="inp" id="lB">'+baseOpts.map(function(x){ return '<option value="'+esc(x[0])+'"'+((l.base||"rb")===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join("")+'</select></div></div></div>'+
-    '<div class="full bgmf" data-mf="manual"><p class="sub" style="margin:0">Os valores de cada mês são digitados direto na tabela do DRE.'+(l.modo!=="manual"?' Os valores calculados hoje serão copiados para você ajustar.':'')+'</p></div>'+
+    '<div class="full bgmf" data-mf="manual"><p class="sub" style="margin:0">Os valores de cada mês são digitados direto na tabela do DRE.'+(l.modo!=="manual"?' Os valores calculados hoje serão copiados para você ajustar.':'')+'</p>'+
+      '<label class="gct bgajw" style="padding:8px 0 0"><input type="checkbox" id="lAj"'+(l.semAjuste?'':' checked')+'> Em impostos e deduções: recalcular pela alíquota efetiva de cada mês quando a receita bruta mudar (premissas comerciais e churn)</label></div>'+
     '</div></div><div class="dlg-f">'+(isNew?'<span></span>':'<button class="btn danger" id="lDel" type="button">Excluir linha</button>')+'<div style="display:flex;gap:8px"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cYes" type="button">'+(isNew?'Adicionar':'Salvar')+'</button></div></div>', function(){
-      var show = function(){ var md = document.querySelector('input[name=lModo]:checked').value; document.querySelectorAll(".bgmf").forEach(function(x){ x.hidden = x.dataset.mf!==md; }); document.querySelectorAll(".bgmodos label").forEach(function(x){ x.classList.toggle("on", x.querySelector("input").checked); }); };
-      document.querySelectorAll('input[name=lModo]').forEach(function(r){ r.onchange = show; }); show();
+      var show = function(){ var md = document.querySelector('input[name=lModo]:checked').value; document.querySelectorAll(".bgmf").forEach(function(x){ x.hidden = x.dataset.mf!==md; }); var aj = document.querySelector(".bgajw"); if(aj) aj.hidden = $("lGrupo").value!=="deducao"; document.querySelectorAll(".bgmodos label").forEach(function(x){ x.classList.toggle("on", x.querySelector("input").checked); }); };
+      document.querySelectorAll('input[name=lModo]').forEach(function(r){ r.onchange = show; }); $("lGrupo").addEventListener("change", show); show();
       ["lV","lV2","lP"].forEach(function(id){ var i = $(id); i.onblur = function(){ if(i.value.trim()) i.value = money2(parseBR(i.value)); }; });
       $("cNo").onclick = closeModal;
       if($("lDel")) $("lDel").onclick = function(){ var usado = (o.linhas||[]).filter(function(x){ return x.base===l.id; }); closeModal(); confirmDlg("Excluir a linha “"+(l.nome||"")+"”?", usado.length ? "Atenção: "+usado.map(function(x){ return x.nome; }).join(", ")+" é calculada como % desta linha e passará a usar a receita bruta." : "A linha sai do DRE deste budget.", "Excluir", function(){ o.linhas = (o.linhas||[]).filter(function(x){ return x.id!==l.id; }); o.linhas.forEach(function(x){ if(x.base===l.id) x.base = "rb"; }); bgSave(o); }); };
@@ -2318,6 +2322,7 @@ function bgLinhaDlg(o, l, g){
         if(md==="cresc"){ l.v = $("lV2").value.trim(); l.cresc = $("lC").value.trim(); }
         if(md==="qxp"){ l.q = $("lQ").value.trim(); l.p = $("lP").value.trim(); l.qCresc = $("lQc").value.trim(); }
         if(md==="pct"){ l.pct = $("lPc").value.trim(); l.base = $("lB").value; }
+        if($("lAj")){ if($("lGrupo").value==="deducao" && md==="manual" && !$("lAj").checked) l.semAjuste = true; else delete l.semAjuste; }
         if(md==="manual"){ if(!l.meses || prevCalc) l.meses = (prevCalc || []).map(function(x){ return x ? money2(x) : ""; }); if(!l.meses.length) l.meses = ["","","","","","","","","","","",""]; }
         var arr = (o.linhas||[]).slice(); var i = arr.map(function(x){ return x.id; }).indexOf(l.id);
         if(i>-1) arr[i] = l; else arr.push(l);
