@@ -2399,7 +2399,7 @@ function bgFunilCalc(o){
   var F = o.premissas && o.premissas.funil; if(!F) return null;
   var r = {aes:[], leads:[], dem:[], cap:[], demos:[], cli:[], pvNec:[], gargalo:[], semPV:true};
   for(var m=0;m<12;m++){
-    var aes = fnVal(F,"aes",m), leads = aes * fnVal(F,"leadsAE",m), dem = leads * fnVal(F,"conv",m)/100, pv = fnVal(F,"pv",m), cpv = fnVal(F,"capPV",m), cap = pv * cpv;
+    var aes = fnVal(F,"aes",m), leads = Math.round(aes * fnVal(F,"leadsAE",m)), dem = Math.round(leads * fnVal(F,"conv",m)/100), pv = fnVal(F,"pv",m), cpv = fnVal(F,"capPV",m), cap = Math.floor(pv * cpv + 1e-9);
     var limit = pv>0 && cpv>0; if(limit) r.semPV = false;
     var demos = limit ? Math.min(dem, cap) : dem;
     r.aes.push(aes); r.leads.push(leads); r.dem.push(dem); r.cap.push(limit ? cap : null); r.demos.push(demos); r.cli.push(demos * fnVal(F,"win",m)/100);
