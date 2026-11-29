@@ -191,6 +191,8 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .bgadd{border:1px dashed var(--line);background:none;border-radius:999px;font-size:11px;font-weight:700;color:var(--aqua);padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}.bgadd:hover{border-color:var(--gold)}
 .bgtab tr.bge td{padding:6px 8px 6px 20px}
 .bgtab td.in{padding:2px 3px}.bgcell{width:92px;border:1px solid transparent;background:#fbf8ef;border-radius:6px;padding:4px 6px;text-align:right;font:inherit;font-size:12.5px}.bgcell:focus{outline:none;border-color:var(--gold);background:#fff}
+.fncell.inh{background:#f6f8f9}.fncell.inh::placeholder{color:#8aa0a8}.bgtab tr.fnh td{background:#e9f0e4}.bgtab tr.fnh .bgn{background:#e9f0e4}.bgtab tr.fncli td{background:#dcebd3;color:#1d4b2e}.bgtab tr.fncli .bgn{background:#dcebd3}
+.bgtab td.gw{color:var(--danger);font-weight:700}.fnw{color:#9a3a2a;font-weight:700;font-size:11.5px}.pmcfg .fndist{width:46px}
 .bgprem0 .card-b{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.bgprem0 b{color:var(--aqua)}
 .bgprem{margin-bottom:14px}.pmtab{min-width:1080px}.pmh{display:flex;align-items:center;gap:6px}.pmname{border:1px solid transparent;background:none;font:inherit;font-weight:700;color:var(--aqua);padding:2px 4px;border-radius:6px;width:100%}.pmname:hover,.pmname:focus{border-color:var(--line);background:#fff;outline:none}
 .pmh .x{border:0;background:none;color:var(--muted);font-size:17px;cursor:pointer}.pmcfg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-weight:500;font-size:11.5px;color:var(--muted)}.pmcfg input{width:84px;border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:12px;text-align:right;background:#fff}.pmcfg select{border:1px solid var(--line);border-radius:6px;padding:3px 4px;font:inherit;font-size:11.5px;background:#fff}
@@ -1366,7 +1368,7 @@ function act(a, el, e){
   if(a==="finPrev"){ finMes -= 3; return render(); }
   if(a==="finNext"){ finMes += 3; return render(); }
   if(/^a[A-Z]/.test(a)) return acessoAct(a, el);
-  if(["bgPremAdd","bgPremNova","bgPremDel"].indexOf(a)>-1) return bgPremAct(a, el);
+  if(["bgPremAdd","bgPremNova","bgPremDel","bgFunilAdd","bgFunilDel"].indexOf(a)>-1) return bgPremAct(a, el);
   if(["bgNovo","bgImp","bgClass","bgDup","bgCsv","bgDel","bgLinhaNova","bgLinhaEdit"].indexOf(a)>-1) return bgAct(a, el);
   if(["novaOpp","oppMove","fuNovo","oppSalvar","fuAdd","fuDel","propNova","propAbrir","propPdf"].indexOf(a)>-1) return oppAct(a, el);
   if(a==="gcToggle"){ gcSetAuto(el.checked); GC.msg=""; if(el.checked) toast("Sincronização automática ligada"); return render(); }
@@ -2359,15 +2361,66 @@ function bindBudget(m){
   var nt = $("bgNotas"); if(nt) nt.onchange = function(){ var cur = bgCur(); if(cur){ cur.notas = nt.value; bgSave(cur); } };
 }
 
+/* ---------- Funil de vendas (time hunter) ---------- */
+var FN_CAMPOS = [
+  {k:"aes",    t:"AEs (assessores executivos)", def:""},
+  {k:"leadsAE",t:"Leads gerados por AE no mês", def:""},
+  {k:"conv",   t:"Leads que viram demo (%)",    def:"100"},
+  {k:"pv",     t:"Pré-vendas (quantidade)",      def:""},
+  {k:"capPV",  t:"Demos por pré-vendas no mês (capacidade)", def:""},
+  {k:"win",    t:"Win-rate sobre demos executadas (%)", def:""}
+];
+/* valor do mês: vazio herda o mês anterior */
+function fnVal(F, k, m){ var a = F[k]||[]; for(var i=m;i>=0;i--){ if(a[i]!=null && String(a[i]).trim()!=="") return bgNum(a[i]); } var d = (FN_CAMPOS.filter(function(x){ return x.k===k; })[0]||{}).def; return d ? bgNum(d) : 0; }
+function bgFunilCalc(o){
+  var F = o.premissas && o.premissas.funil; if(!F) return null;
+  var r = {aes:[], leads:[], dem:[], cap:[], demos:[], cli:[], pvNec:[], gargalo:[], semPV:true};
+  for(var m=0;m<12;m++){
+    var aes = fnVal(F,"aes",m), leads = aes * fnVal(F,"leadsAE",m), dem = leads * fnVal(F,"conv",m)/100, pv = fnVal(F,"pv",m), cpv = fnVal(F,"capPV",m), cap = pv * cpv;
+    var limit = pv>0 && cpv>0; if(limit) r.semPV = false;
+    var demos = limit ? Math.min(dem, cap) : dem;
+    r.aes.push(aes); r.leads.push(leads); r.dem.push(dem); r.cap.push(limit ? cap : null); r.demos.push(demos); r.cli.push(demos * fnVal(F,"win",m)/100);
+    r.pvNec.push(cpv>0 ? Math.ceil(dem/cpv - 1e-9) : null); r.gargalo.push(limit && dem > cap + 1e-9);
+  }
+  return r;
+}
+function fnShare(o, itId){ var F = o.premissas && o.premissas.funil; if(!F || !F.dist) return null; var v = F.dist[itId]; return v!=null && String(v).trim()!=="" ? bgNum(v) : null; }
+function bgFunilHtml(o){
+  var P = o.premissas||{}, F = P.funil;
+  if(!F) return '<div class="fnadd"><span><b>Funil de vendas · time hunter</b> — AEs × leads por AE → demos (limitadas pela capacidade do pré-vendas) × win-rate → novos clientes nas premissas.</span><button class="btn sm" data-act="bgFunilAdd" type="button">'+ICON.plus+'Adicionar funil</button></div>';
+  var r = bgFunilCalc(o), its = P.itens||[], tot = 0; its.forEach(function(it){ var sh = fnShare(o, it.id); if(sh) tot += sh; });
+  var f1 = function(n){ return n==null ? "–" : (Math.round(n*10)/10).toLocaleString("pt-BR"); };
+  var inRow = function(cp){ return '<tr class="bgl"><td class="bgn"><span class="pml">'+esc(cp.t)+'</span></td>'+MES_C.map(function(_, mi){ var raw = (F[cp.k]||[])[mi], has = raw!=null && String(raw).trim()!==""; return '<td class="in"><input class="bgcell fncell'+(has?'':' inh')+'" inputmode="decimal" data-k="'+cp.k+'" data-mi="'+mi+'" value="'+esc(has?raw:"")+'" placeholder="'+esc(f1(fnVal(F, cp.k, mi)))+'"></td>'; }).join("")+'<td class="bgt"></td></tr>'; };
+  var outRow = function(lbl, arr, cls, tot_){ return '<tr class="'+(cls||"bgl")+'"><td class="bgn">'+lbl+'</td>'+arr.map(function(x, mi){ return '<td class="calc'+(cls==="fnwarn" && r.gargalo[mi] ? ' gw' : '')+'">'+f1(x)+'</td>'; }).join("")+'<td class="bgt">'+(tot_===false?"":f1(sumA(arr.map(function(x){ return x||0; }))))+'</td></tr>'; };
+  var h = '<tr class="bgg fnh"><td class="bgn"><div class="pmh"><span>Funil de vendas · time hunter</span><button class="x" data-act="bgFunilDel" type="button" title="Remover funil">×</button></div><div class="pmcfg">Novos clientes vão para: '+(its.length ? its.map(function(it){ var sh = fnShare(o, it.id); return '<label>'+esc(it.nome||"")+' <input class="fndist" data-p="'+esc(it.id)+'" inputmode="decimal" value="'+esc(sh==null?"":String(sh).replace(".",","))+'" placeholder="0" style="width:46px">%</label>'; }).join("") : '<i>adicione premissas de receita</i>')+(its.length && Math.abs(tot-100)>0.01 ? '<span class="fnw">soma '+f1(tot)+'% (ideal 100%)</span>' : '')+'</div></td>'+MES_C.map(function(){ return '<td></td>'; }).join("")+'<td class="bgt"></td></tr>';
+  h += inRow(FN_CAMPOS[0]) + inRow(FN_CAMPOS[1]) + outRow("= Leads gerados", r.leads) + inRow(FN_CAMPOS[2]) + outRow("= Demos demandadas", r.dem);
+  h += inRow(FN_CAMPOS[3]) + inRow(FN_CAMPOS[4]) + outRow("= Capacidade de demos do pré-vendas", r.cap.map(function(x){ return x; }), "fnwarn") + outRow("Pré-vendas necessários para a demanda", r.pvNec, "bgl", false);
+  h += outRow("= Demos executadas", r.demos, "bgs") + inRow(FN_CAMPOS[5]) + outRow("= Novos clientes (ganhos)", r.cli, "bgs fncli");
+  if(r.gargalo.some(Boolean)) h += '<tr class="bgl"><td class="bgn" colspan="14"><span class="fnw">Pré-vendas é gargalo em '+MES_C.filter(function(_, i){ return r.gargalo[i]; }).join(", ")+': as demos executadas ficam limitadas à capacidade.</span></td></tr>';
+  return h;
+}
+function bindFunil(){
+  document.querySelectorAll(".fncell").forEach(function(inp){
+    inp.onfocus = function(){ inp.select(); };
+    inp.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); var cells = Array.prototype.slice.call(document.querySelectorAll('.fncell[data-k="'+inp.dataset.k+'"]')); var nx = cells[cells.indexOf(inp)+1]; if(nx) nx.focus(); else inp.blur(); } };
+    inp.onchange = function(){ var raw = inp.value, k = inp.dataset.k, mi = +inp.dataset.mi; bgPremSave(function(P){ var F = P.funil; if(!F) return; var a = (F[k]||[]).slice(); while(a.length<12) a.push("");
+      var put = function(i, x){ if(i<12) a[i] = String(x).trim() ? String(parseBR(x)).replace(".", ",") : ""; };
+      if(/[\t;]/.test(raw)) raw.split(/[\t;]/).forEach(function(x, j){ put(mi+j, x); }); else put(mi, raw);
+      F[k] = a; }); };
+  });
+  document.querySelectorAll(".fndist").forEach(function(inp){ inp.onchange = function(){ var v = inp.value.trim(); bgPremSave(function(P){ if(!P.funil) return; P.funil.dist = P.funil.dist||{}; P.funil.dist[inp.dataset.p] = v ? String(parseBR(v)).replace(".", ",") : ""; }); }; });
+}
+
 /* ---------- Premissas comerciais (novos clientes × ticket) e churn ---------- */
 function bgPremCalc(o){
-  var P = o.premissas || {}, out = [];
+  var P = o.premissas || {}, out = [], FN = bgFunilCalc(o);
   (P.itens||[]).forEach(function(it){
+    var sh = FN ? fnShare(o, it.id) : null;
     var tk = bgNum(it.ticket), base = 0, cli = [], base_ = [], rec = [0,0,0,0,0,0,0,0,0,0,0,0], parc = it.tipo==="recorrente" ? 1 : Math.max(1, Math.round(bgNum(it.parcelas)||1)), fora = 0;
-    for(var m=0;m<12;m++){ var n = bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base);
+    for(var m=0;m<12;m++){ var n = sh!=null ? FN.cli[m]*sh/100 : bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base);
       if(it.tipo==="recorrente") rec[m] += base * tk;
       else for(var k=0;k<parc;k++){ var v = n * tk / parc; if(m+k<12) rec[m+k] += v; else fora += v; } }
-    out.push({id:"prem_"+it.id, it:it, nome:it.nome||"Nova receita", cli:cli, base:base_, vals:rec, parc:parc, fora:fora, vendido:sumA(cli)*tk});
+    out.push({id:"prem_"+it.id, it:it, nome:it.nome||"Nova receita", doFunil:sh, cli:cli, base:base_, vals:rec, parc:parc, fora:fora, vendido:sumA(cli)*tk});
   });
   return out;
 }
@@ -2377,13 +2430,14 @@ function bgPremHtml(o, c){
   var P = o.premissas;
   if(!P) return '<div class="card bgprem0"><div class="card-b"><div><b>Premissas comerciais</b><span class="sub" style="margin:2px 0 0;display:block">Simule o crescimento com novos clientes × ticket médio (projetos e recorrência) e um churn de receita. Elas geram linhas na receita bruta.</span></div><button class="btn sm pri" data-act="bgPremAdd" type="button">'+ICON.plus+'Adicionar premissas comerciais</button></div></div>';
   var ps = bgPremCalc(o), head = MES_C.map(function(x){ return '<th>'+x+'</th>'; }).join("");
-  var h = '<div class="card bgprem"><div class="card-h"><h3>Premissas comerciais</h3><div style="display:flex;gap:6px"><button class="btn sm" data-act="bgPremNova" type="button">'+ICON.plus+'Premissa</button></div></div><div class="bgwrap"><table class="bgtab pmtab"><thead><tr><th class="bgn">Premissa</th>'+head+'<th class="bgt">Ano</th></tr></thead><tbody>';
+  var h = '<div class="card bgprem"><div class="card-h"><h3>Premissas comerciais</h3>'+(!P.funil?'<button class="btn sm" data-act="bgFunilAdd" type="button" style="margin-left:auto;margin-right:6px">'+ICON.plus+'Funil de vendas (time hunter)</button>':'')+'<div style="display:flex;gap:6px"><button class="btn sm" data-act="bgPremNova" type="button">'+ICON.plus+'Premissa</button></div></div><div class="bgwrap"><table class="bgtab pmtab"><thead><tr><th class="bgn">Premissa</th>'+head+'<th class="bgt">Ano</th></tr></thead><tbody>'+(P.funil ? bgFunilHtml(o) : '');
   ps.forEach(function(p){
     var it = p.it, rcr = it.tipo==="recorrente";
     h += '<tr class="bgg"><td class="bgn"><div class="pmh"><input class="pmname" data-p="'+esc(it.id)+'" value="'+esc(it.nome||"")+'"><button class="x" data-act="bgPremDel" data-p="'+esc(it.id)+'" type="button" title="Excluir premissa">×</button></div>'+
       '<div class="pmcfg"><label>'+(rcr?'Ticket mensal':'Ticket médio')+' R$ <input class="pmticket" data-p="'+esc(it.id)+'" inputmode="decimal" value="'+esc(String(it.ticket||"").replace(/,00$/,""))+'" placeholder="0"></label>'+(!rcr?'<label>em <input class="pmparc" data-p="'+esc(it.id)+'" inputmode="numeric" value="'+esc(it.parcelas||"")+'" placeholder="1" style="width:42px"> x</label>':'')+'<select class="pmtipo" data-p="'+esc(it.id)+'"><option value="pontual"'+(!rcr?' selected':'')+'>Pontual (fatura no mês)</option><option value="recorrente"'+(rcr?' selected':'')+'>Recorrente (cliente fica na base)</option></select></div></td>'+
       MES_C.map(function(){ return '<td></td>'; }).join("")+'<td class="bgt"></td></tr>';
-    h += '<tr class="bgl"><td class="bgn"><span class="pml">Novos clientes</span></td>'+p.cli.map(function(x, mi){ return '<td class="in"><input class="bgcell pmcell" inputmode="decimal" data-p="'+esc(it.id)+'" data-mi="'+mi+'" value="'+esc((it.clientes||[])[mi]||"")+'" placeholder="0"></td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(p.cli))+'</td></tr>';
+    if(p.doFunil!=null) h += '<tr class="bgl"><td class="bgn"><span class="pml">Novos clientes · '+esc(String(p.doFunil).replace(".",","))+'% do funil</span></td>'+p.cli.map(function(x){ return '<td class="calc">'+(x ? (Math.round(x*10)/10).toLocaleString("pt-BR") : "–")+'</td>'; }).join("")+'<td class="bgt">'+(Math.round(sumA(p.cli)*10)/10).toLocaleString("pt-BR")+'</td></tr>';
+    else h += '<tr class="bgl"><td class="bgn"><span class="pml">Novos clientes</span></td>'+p.cli.map(function(x, mi){ return '<td class="in"><input class="bgcell pmcell" inputmode="decimal" data-p="'+esc(it.id)+'" data-mi="'+mi+'" value="'+esc((it.clientes||[])[mi]||"")+'" placeholder="0"></td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(p.cli))+'</td></tr>';
     if(rcr) h += '<tr class="bgl"><td class="bgn"><span class="pml">Clientes na base (acumulado)</span></td>'+p.base.map(function(x){ return '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(p.base[11])+'</td></tr>';
     if(!rcr && p.parc>1) h += '<tr class="bgl"><td class="bgn"><span class="pml">Vendido no ano: '+esc(brl(p.vendido))+(p.fora?' · '+esc(brl(p.fora))+' de parcelas caem no ano seguinte':'')+'</span></td>'+MES_C.map(function(){ return '<td></td>'; }).join("")+'<td class="bgt"></td></tr>';
     h += '<tr class="bgs"><td class="bgn">= '+esc(p.nome)+' (receita)</td>'+p.vals.map(function(x){ return '<td>'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(p.vals))+'</td></tr>';
@@ -2394,6 +2448,7 @@ function bgPremHtml(o, c){
 }
 function bgPremSave(mut){ var o = bgCur(); if(!o) return; o = JSON.parse(JSON.stringify(o)); o.premissas = o.premissas || {itens:[], churn:""}; mut(o.premissas, o); return bgSave(o); }
 function bindPrem(){
+  bindFunil();
   document.querySelectorAll(".pmcell").forEach(function(inp){
     inp.onfocus = function(){ inp.select(); };
     inp.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); var cells = Array.prototype.slice.call(document.querySelectorAll('.pmcell[data-p="'+inp.dataset.p+'"]')); var nx = cells[cells.indexOf(inp)+1]; if(nx) nx.focus(); else inp.blur(); } };
@@ -2409,6 +2464,8 @@ function bindPrem(){
 }
 function bgPremAct(a, el){
   var o = bgCur(); if(!o) return;
+  if(a==="bgFunilAdd") return bgPremSave(function(P){ if(P.funil) return; var d = {}; (P.itens||[]).forEach(function(it, i){ d[it.id] = i===0 ? "100" : ""; }); P.funil = {aes:[], leadsAE:[], conv:[], pv:[], capPV:[], win:[], dist:d}; }).then(function(){ toast("Funil de vendas adicionado"); });
+  if(a==="bgFunilDel") return confirmDlg("Remover o funil de vendas?", "As premissas voltam a usar os novos clientes digitados mês a mês.", "Remover", function(){ bgPremSave(function(P){ delete P.funil; }); });
   var novo = function(nome, tipo){ return {id:uid(), nome:nome, tipo:tipo, ticket:"", clientes:["","","","","","","","","","","",""]}; };
   if(a==="bgPremAdd") return bgPremSave(function(P){ if(!P.itens.length){ P.itens.push(novo("New POC Projetos","pontual")); P.itens.push(novo("New Recorrência","recorrente")); } }).then(function(){ toast("Premissas comerciais adicionadas"); });
   if(a==="bgPremNova") return bgPremSave(function(P){ P.itens.push(novo("Nova receita","pontual")); });
