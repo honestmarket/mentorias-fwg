@@ -2218,7 +2218,7 @@ function tabBudget(m){
     body += '<tr class="bgg"><td class="bgn"><div class="bggh"><span>'+esc(gr.t)+'</span><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ linha</button></div></td>'+c.g[gr.k].map(function(x){ return '<td>'+bgFmt(gr.sinal<0?-x:x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt((gr.sinal<0?-1:1)*c.g[gr.k].reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(c.g[gr.k].reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
     ls.forEach(function(l){
       var arr = c.lin[l.id] || [];
-      if(l.virtual){ body += '<tr class="bgl pmv"><td class="bgn"><div class="bgline" style="cursor:default"><b>'+esc(l.nome)+'</b><small>'+(l.churn!=null ? esc(bgPct(l.churn))+' da receita bruta · premissa' : (l.prem.it.tipo==="recorrente"?'clientes na base × ticket mensal':'novos clientes × ticket médio')+' · premissa')+'</small></div></td>'+arr.map(function(x){ return '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(arr))+'</td><td class="bgp">'+(rb?bgPct(sumA(arr)/rb*100):"–")+'</td></tr>'; return; }
+      if(l.virtual){ body += '<tr class="bgl pmv"><td class="bgn"><div class="bgline" style="cursor:default"><b>'+esc(l.nome)+'</b><small>'+(l.churn!=null ? esc(bgPct(l.churn))+' da receita bruta · premissa' : (l.prem.it.tipo==="recorrente"?'clientes na base × ticket mensal':'novos clientes × ticket médio'+(l.prem.parc>1?' em '+l.prem.parc+'x':''))+' · premissa')+'</small></div></td>'+arr.map(function(x){ return '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(arr))+'</td><td class="bgp">'+(rb?bgPct(sumA(arr)/rb*100):"–")+'</td></tr>'; return; }
       body += '<tr class="bgl"><td class="bgn"><button class="bgline" data-act="bgLinhaEdit" data-l="'+esc(l.id)+'" type="button"><b>'+esc(l.nome||"(sem nome)")+'</b><small>'+esc(bgDescr(l, o))+'</small></button></td>'+
         arr.map(function(x, mi){ return l.modo==="manual" ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc(String((l.meses||[])[mi]||"").replace(/,00$/,""))+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
         '<td class="bgt">'+bgFmt(arr.reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(arr.reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
@@ -2377,9 +2377,11 @@ function bindBudget(m){
 function bgPremCalc(o){
   var P = o.premissas || {}, out = [];
   (P.itens||[]).forEach(function(it){
-    var tk = bgNum(it.ticket), base = 0, cli = [], base_ = [], rec = [];
-    for(var m=0;m<12;m++){ var n = bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base); rec.push((it.tipo==="recorrente" ? base : n) * tk); }
-    out.push({id:"prem_"+it.id, it:it, nome:it.nome||"Nova receita", cli:cli, base:base_, vals:rec});
+    var tk = bgNum(it.ticket), base = 0, cli = [], base_ = [], rec = [0,0,0,0,0,0,0,0,0,0,0,0], parc = it.tipo==="recorrente" ? 1 : Math.max(1, Math.round(bgNum(it.parcelas)||1)), fora = 0;
+    for(var m=0;m<12;m++){ var n = bgNum((it.clientes||[])[m]); cli.push(n); base += n; base_.push(base);
+      if(it.tipo==="recorrente") rec[m] += base * tk;
+      else for(var k=0;k<parc;k++){ var v = n * tk / parc; if(m+k<12) rec[m+k] += v; else fora += v; } }
+    out.push({id:"prem_"+it.id, it:it, nome:it.nome||"Nova receita", cli:cli, base:base_, vals:rec, parc:parc, fora:fora, vendido:sumA(cli)*tk});
   });
   return out;
 }
@@ -2393,10 +2395,11 @@ function bgPremHtml(o, c){
   ps.forEach(function(p){
     var it = p.it, rcr = it.tipo==="recorrente";
     h += '<tr class="bgg"><td class="bgn"><div class="pmh"><input class="pmname" data-p="'+esc(it.id)+'" value="'+esc(it.nome||"")+'"><button class="x" data-act="bgPremDel" data-p="'+esc(it.id)+'" type="button" title="Excluir premissa">×</button></div>'+
-      '<div class="pmcfg"><label>'+(rcr?'Ticket mensal':'Ticket médio')+' R$ <input class="pmticket" data-p="'+esc(it.id)+'" inputmode="decimal" value="'+esc(String(it.ticket||"").replace(/,00$/,""))+'" placeholder="0"></label><select class="pmtipo" data-p="'+esc(it.id)+'"><option value="pontual"'+(!rcr?' selected':'')+'>Pontual (fatura no mês)</option><option value="recorrente"'+(rcr?' selected':'')+'>Recorrente (cliente fica na base)</option></select></div></td>'+
+      '<div class="pmcfg"><label>'+(rcr?'Ticket mensal':'Ticket médio')+' R$ <input class="pmticket" data-p="'+esc(it.id)+'" inputmode="decimal" value="'+esc(String(it.ticket||"").replace(/,00$/,""))+'" placeholder="0"></label>'+(!rcr?'<label>em <input class="pmparc" data-p="'+esc(it.id)+'" inputmode="numeric" value="'+esc(it.parcelas||"")+'" placeholder="1" style="width:42px"> x</label>':'')+'<select class="pmtipo" data-p="'+esc(it.id)+'"><option value="pontual"'+(!rcr?' selected':'')+'>Pontual (fatura no mês)</option><option value="recorrente"'+(rcr?' selected':'')+'>Recorrente (cliente fica na base)</option></select></div></td>'+
       MES_C.map(function(){ return '<td></td>'; }).join("")+'<td class="bgt"></td></tr>';
     h += '<tr class="bgl"><td class="bgn"><span class="pml">Novos clientes</span></td>'+p.cli.map(function(x, mi){ return '<td class="in"><input class="bgcell pmcell" inputmode="decimal" data-p="'+esc(it.id)+'" data-mi="'+mi+'" value="'+esc((it.clientes||[])[mi]||"")+'" placeholder="0"></td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(p.cli))+'</td></tr>';
     if(rcr) h += '<tr class="bgl"><td class="bgn"><span class="pml">Clientes na base (acumulado)</span></td>'+p.base.map(function(x){ return '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(p.base[11])+'</td></tr>';
+    if(!rcr && p.parc>1) h += '<tr class="bgl"><td class="bgn"><span class="pml">Vendido no ano: '+esc(brl(p.vendido))+(p.fora?' · '+esc(brl(p.fora))+' de parcelas caem no ano seguinte':'')+'</span></td>'+MES_C.map(function(){ return '<td></td>'; }).join("")+'<td class="bgt"></td></tr>';
     h += '<tr class="bgs"><td class="bgn">= '+esc(p.nome)+' (receita)</td>'+p.vals.map(function(x){ return '<td>'+bgFmt(x)+'</td>'; }).join("")+'<td class="bgt">'+bgFmt(sumA(p.vals))+'</td></tr>';
   });
   var ch = c.lin.prem_churn || [0,0,0,0,0,0,0,0,0,0,0,0];
@@ -2413,6 +2416,7 @@ function bindPrem(){
       else it.clientes[+inp.dataset.mi] = raw.trim() ? String(parseBR(raw)).replace(".", ",") : ""; }); };
   });
   document.querySelectorAll(".pmticket").forEach(function(inp){ inp.onchange = function(){ var v = inp.value.trim(); bgPremSave(function(P){ var it = P.itens.filter(function(x){ return x.id===inp.dataset.p; })[0]; if(it) it.ticket = v ? money2(parseBR(v)) : ""; }); }; });
+  document.querySelectorAll(".pmparc").forEach(function(inp){ inp.onchange = function(){ var v = Math.max(1, Math.round(parseBR(inp.value)||1)); bgPremSave(function(P){ var it = P.itens.filter(function(x){ return x.id===inp.dataset.p; })[0]; if(it) it.parcelas = v>1 ? String(v) : ""; }); }; });
   document.querySelectorAll(".pmtipo").forEach(function(sel){ sel.onchange = function(){ bgPremSave(function(P){ var it = P.itens.filter(function(x){ return x.id===sel.dataset.p; })[0]; if(it) it.tipo = sel.value; }); }; });
   document.querySelectorAll(".pmname").forEach(function(inp){ inp.onchange = function(){ var v = inp.value.trim(); bgPremSave(function(P){ var it = P.itens.filter(function(x){ return x.id===inp.dataset.p; })[0]; if(it) it.nome = v || "Nova receita"; }); }; });
   var chi = document.querySelector(".pmchurn"); if(chi) chi.onchange = function(){ var v = chi.value.trim(); bgPremSave(function(P){ P.churn = v ? String(parseBR(v)).replace(".", ",") : ""; }); };
