@@ -197,6 +197,7 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .pml{padding-left:12px;font-size:12px;color:var(--muted)}.bgtab tr.pmv .bgline b{color:#7a5a1e}
 .bgcls{width:100%;border-collapse:collapse;font-size:13px}.bgcls th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}.bgcls td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.bgcls tr.h td{background:#f1f5f6;font-weight:700;color:var(--aqua);font-size:12px}.bgcls select{padding:6px 8px;font-size:13px}.bgcls select.chg{border-color:var(--gold);background:#fbf6ea}.bgcls .iNm{padding:6px 8px;font-size:13px;width:100%}.bgcls td:nth-child(2){width:50%}.bgcls small{display:block;font-size:11px;color:var(--muted);margin-top:2px}.bgcls tr.off td{opacity:.45}
 .imptot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);background:#f6f8f9;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}.imptot b{color:var(--aqua)}.imptot .ok{color:var(--ok);font-weight:700}.imptot .dif{color:#9a6b12;font-weight:700}
+.bgmulti{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.bgmulti label{display:flex;gap:7px;align-items:baseline;font-size:13px;cursor:pointer;flex-wrap:wrap}.bgmulti small{color:var(--muted);font-size:11px}
 .bgmodos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bgmodos label{border:1.5px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;display:grid;gap:4px}.bgmodos label.on{border-color:var(--gold);background:rgba(186,146,57,.08)}.bgmodos input{display:none}.bgmodos b{font-size:13px;color:var(--aqua)}.bgmodos small{font-size:11.5px;color:var(--muted);line-height:1.35}
 @media (max-width:900px){.bgmodos{grid-template-columns:1fr 1fr}}
 .nbadge{margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
@@ -2136,7 +2137,7 @@ function bgCalc(o){
     if(l.modo==="qxp") return bgNum(l.q) * Math.pow(1 + bgNum(l.qCresc)/100, m) * bgNum(l.p);
     var v = bgNum(l.v); if(l.reajMes!=null && l.reajMes!=="" && m >= +l.reajMes) v = v * (1 + bgNum(l.reajPct)/100); return v;
   };
-  var pctOf = function(l, m){ var b = base(l), ref = b==="rb" ? tot.rb[m] : b==="rl" ? tot.rl[m] : b==="mc" ? tot.mc[m] : b==="lair" ? Math.max(0, tot.lair[m]) : (lin[b] ? lin[b][m] : 0); return ref * bgNum(l.pct)/100; };
+  var pctOf = function(l, m){ var b = base(l), ref = b==="multi" ? (l.bases||[]).reduce(function(sm, id){ return sm + (lin[id] ? lin[id][m] : 0); }, 0) : b==="rb" ? tot.rb[m] : b==="rl" ? tot.rl[m] : b==="mc" ? tot.mc[m] : b==="lair" ? Math.max(0, tot.lair[m]) : (lin[b] ? lin[b][m] : 0); return ref * bgNum(l.pct)/100; };
   var calcGroup = function(gk){
     var ls = L.filter(function(l){ return l.g===gk; });
     // 1º linhas sem dependência de outra linha; 2º as que dependem (podem citar linhas do mesmo grupo)
@@ -2166,6 +2167,7 @@ function bgDescr(l, o){
   if(l.modo==="cresc" && !bgNum(l.v)) return "valor a definir";
   if(l.modo==="cresc") return "R$ "+bgFmt(bgNum(l.v))+" no 1º mês · "+(bgNum(l.cresc)>=0?"+":"")+bgPct(bgNum(l.cresc))+" a.m.";
   if(l.modo==="qxp") return bgFmt(bgNum(l.q))+" × R$ "+money2(bgNum(l.p))+(bgNum(l.qCresc)?" · volume "+(bgNum(l.qCresc)>0?"+":"")+bgPct(bgNum(l.qCresc))+" a.m.":"");
+  if(l.modo==="pct" && l.base==="multi"){ var nmP = function(id){ var pv = bgPremLinhas(o).filter(function(z){ return z.id===id; })[0]; return pv ? pv.nome : nm(id); }; return bgPct(bgNum(l.pct))+" de "+((l.bases||[]).map(nmP).join(" + ") || "(nenhuma linha marcada)"); }
   if(l.modo==="pct"){ var b = l.base||"rb"; return bgPct(bgNum(l.pct))+" de "+({rb:"receita bruta", rl:"receita líquida", mc:"margem de contribuição", lair:"LAIR"}[b] || nm(b)); }
   if(!bgNum(l.v)) return "valor a definir";
   return "R$ "+bgFmt(bgNum(l.v))+"/mês"+(l.reajMes!=null && l.reajMes!=="" && bgNum(l.reajPct) ? " · +"+bgPct(bgNum(l.reajPct))+" a partir de "+MES_C[+l.reajMes] : "");
@@ -2258,7 +2260,7 @@ function bgNovo(m, dupOf){
         $("cNo").onclick = closeModal;
         $("cYes").onclick = function(){
           var o;
-          if(dupOf){ o = JSON.parse(JSON.stringify(strip(dupOf))); var map = {}; (o.linhas||[]).forEach(function(l){ var n = uid(); map[l.id] = n; l.id = n; }); (o.linhas||[]).forEach(function(l){ if(map[l.base]) l.base = map[l.base]; }); }
+          if(dupOf){ o = JSON.parse(JSON.stringify(strip(dupOf))); var map = {}; (o.linhas||[]).forEach(function(l){ var n = uid(); map[l.id] = n; l.id = n; }); (o.linhas||[]).forEach(function(l){ if(map[l.base]) l.base = map[l.base]; if(l.bases) l.bases = l.bases.map(function(id){ return map[id] || id; }); }); }
           else {
             var modelo = document.querySelector('input[name=bBase]:checked').value==="modelo", L = modelo ? bgModelo() : [];
             var sal = L.filter(function(l){ return l.nome==="Salários da operação"; })[0]; L.forEach(function(l){ if(l.base==="__sal") l.base = sal ? sal.id : "rb"; });
@@ -2274,7 +2276,8 @@ function bgNovo(m, dupOf){
 function bgLinhaDlg(o, l, g){
   var isNew = !l; l = l ? JSON.parse(JSON.stringify(l)) : {id:uid(), g:g, nome:"", modo: g==="deducao"||g==="ir" ? "pct" : g==="receita" ? "cresc" : "fixo", base: g==="ir" ? "lair" : "rb"};
   var outras = (o.linhas||[]).filter(function(x){ return x.id!==l.id; });
-  var baseOpts = [["rb","Receita bruta"],["rl","Receita líquida"],["mc","Margem de contribuição"],["lair","LAIR (lucro antes do IR)"]].concat(outras.map(function(x){ return [x.id, "Linha: "+(x.nome||"(sem nome)")]; }));
+  var multiOpts = bgPremLinhas(o).concat(outras.filter(function(x){ return x.g==="receita"; })).concat(outras.filter(function(x){ return x.g!=="receita"; }));
+  var baseOpts = [["rb","Receita bruta"],["rl","Receita líquida"],["mc","Margem de contribuição"],["lair","LAIR (lucro antes do IR)"],["multi","Soma de linhas que eu escolher…"]].concat(outras.map(function(x){ return [x.id, "Linha: "+(x.nome||"(sem nome)")]; }));
   openModal('<div class="dlg-h"><h3>'+(isNew?'Nova linha':'Editar linha')+'</h3><p>'+esc((BG_GRUPOS.filter(function(x){ return x.k===l.g; })[0]||{}).t||"")+'</p></div><div class="dlg-b"><div class="grid2">'+
     field("lNome","Nome da linha",l.nome,{full:true, extra:'placeholder="Ex.: Assinaturas, Aluguel, Salários do comercial"'})+
     '<div class="full"><label class="lbl" for="lGrupo">Grupo do DRE</label><select class="inp" id="lGrupo">'+BG_GRUPOS.map(function(x){ return '<option value="'+x.k+'"'+(x.k===l.g?' selected':'')+'>'+esc(x.t)+'</option>'; }).join("")+'</select></div>'+
@@ -2283,14 +2286,15 @@ function bgLinhaDlg(o, l, g){
     '<div class="full bgmf" data-mf="cresc"><div class="grid2"><div><label class="lbl" for="lV2">Valor no 1º mês (R$)</label><input class="inp" id="lV2" inputmode="decimal" value="'+esc(l.v||"")+'"></div><div><label class="lbl" for="lC">Crescimento ao mês (%)</label><input class="inp" id="lC" inputmode="decimal" value="'+esc(l.cresc||"")+'" placeholder="Ex.: 2 ou -1"></div></div></div>'+
     '<div class="full bgmf" data-mf="qxp"><div class="grid4"><div><label class="lbl" for="lQ">Quantidade no 1º mês</label><input class="inp" id="lQ" inputmode="decimal" value="'+esc(l.q||"")+'"></div><div><label class="lbl" for="lP">Preço / ticket (R$)</label><input class="inp" id="lP" inputmode="decimal" value="'+esc(l.p||"")+'"></div><div style="grid-column:span 2"><label class="lbl" for="lQc">Crescimento do volume ao mês (%)</label><input class="inp" id="lQc" inputmode="decimal" value="'+esc(l.qCresc||"")+'"></div></div></div>'+
     '<div class="full bgmf" data-mf="pct"><div class="grid2"><div><label class="lbl" for="lPc">Percentual (%)</label><input class="inp" id="lPc" inputmode="decimal" value="'+esc(l.pct||"")+'"></div><div><label class="lbl" for="lB">Sobre</label><select class="inp" id="lB">'+baseOpts.map(function(x){ return '<option value="'+esc(x[0])+'"'+((l.base||"rb")===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join("")+'</select></div></div></div>'+
+    '<div class="full bgmf" data-mf="pct" id="lMultiW"><span class="lbl">Linhas que entram na base</span><div class="bgmulti">'+multiOpts.map(function(x){ return '<label><input type="checkbox" class="lMul" value="'+esc(x.id)+'"'+((l.bases||[]).indexOf(x.id)>-1?' checked':'')+'> '+esc(x.nome||"(sem nome)")+'<small>'+esc(x.virtual?'premissa comercial':((BG_GRUPOS.filter(function(g){ return g.k===x.g; })[0]||{}).t||'').replace(/^\(-\)\s*/,''))+'</small></label>'; }).join('')+'</div></div>'+
     '<div class="full bgmf" data-mf="manual"><p class="sub" style="margin:0">Os valores de cada mês são digitados direto na tabela do DRE.'+(l.modo!=="manual"?' Os valores calculados hoje serão copiados para você ajustar.':'')+'</p>'+
       '<label class="gct bgajw" style="padding:8px 0 0"><input type="checkbox" id="lAj"'+(l.semAjuste?'':' checked')+'> Em impostos e deduções: recalcular pela alíquota efetiva de cada mês quando a receita bruta mudar (premissas comerciais e churn)</label></div>'+
     '</div></div><div class="dlg-f">'+(isNew?'<span></span>':'<button class="btn danger" id="lDel" type="button">Excluir linha</button>')+'<div style="display:flex;gap:8px"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cYes" type="button">'+(isNew?'Adicionar':'Salvar')+'</button></div></div>', function(){
-      var show = function(){ var md = document.querySelector('input[name=lModo]:checked').value; document.querySelectorAll(".bgmf").forEach(function(x){ x.hidden = x.dataset.mf!==md; }); var aj = document.querySelector(".bgajw"); if(aj) aj.hidden = $("lGrupo").value!=="deducao"; document.querySelectorAll(".bgmodos label").forEach(function(x){ x.classList.toggle("on", x.querySelector("input").checked); }); };
-      document.querySelectorAll('input[name=lModo]').forEach(function(r){ r.onchange = show; }); $("lGrupo").addEventListener("change", show); show();
+      var show = function(){ var md = document.querySelector('input[name=lModo]:checked').value; document.querySelectorAll(".bgmf").forEach(function(x){ x.hidden = x.dataset.mf!==md; }); var aj = document.querySelector(".bgajw"); if(aj) aj.hidden = $("lGrupo").value!=="deducao"; if($("lMultiW")) $("lMultiW").hidden = md!=="pct" || $("lB").value!=="multi"; document.querySelectorAll(".bgmodos label").forEach(function(x){ x.classList.toggle("on", x.querySelector("input").checked); }); };
+      document.querySelectorAll('input[name=lModo]').forEach(function(r){ r.onchange = show; }); $("lGrupo").addEventListener("change", show); $("lB").addEventListener("change", show); show();
       ["lV","lV2","lP"].forEach(function(id){ var i = $(id); i.onblur = function(){ if(i.value.trim()) i.value = money2(parseBR(i.value)); }; });
       $("cNo").onclick = closeModal;
-      if($("lDel")) $("lDel").onclick = function(){ var usado = (o.linhas||[]).filter(function(x){ return x.base===l.id; }); closeModal(); confirmDlg("Excluir a linha “"+(l.nome||"")+"”?", usado.length ? "Atenção: "+usado.map(function(x){ return x.nome; }).join(", ")+" é calculada como % desta linha e passará a usar a receita bruta." : "A linha sai do DRE deste budget.", "Excluir", function(){ o.linhas = (o.linhas||[]).filter(function(x){ return x.id!==l.id; }); o.linhas.forEach(function(x){ if(x.base===l.id) x.base = "rb"; }); bgSave(o); }); };
+      if($("lDel")) $("lDel").onclick = function(){ var usado = (o.linhas||[]).filter(function(x){ return x.base===l.id; }); closeModal(); confirmDlg("Excluir a linha “"+(l.nome||"")+"”?", usado.length ? "Atenção: "+usado.map(function(x){ return x.nome; }).join(", ")+" é calculada como % desta linha e passará a usar a receita bruta." : "A linha sai do DRE deste budget.", "Excluir", function(){ o.linhas = (o.linhas||[]).filter(function(x){ return x.id!==l.id; }); o.linhas.forEach(function(x){ if(x.base===l.id) x.base = "rb"; if(x.bases) x.bases = x.bases.filter(function(id){ return id!==l.id; }); }); bgSave(o); }); };
       $("cYes").onclick = function(){
         var md = document.querySelector('input[name=lModo]:checked').value, nome = $("lNome").value.trim(); if(!nome){ $("lNome").focus(); return; }
         var prevCalc = (md==="manual" && l.modo!=="manual" && !isNew) ? (bgCalc(o).lin[l.id]||[]) : null;
@@ -2298,7 +2302,7 @@ function bgLinhaDlg(o, l, g){
         if(md==="fixo"){ l.v = $("lV").value.trim(); l.reajMes = $("lRm").value; l.reajPct = $("lRp").value.trim(); }
         if(md==="cresc"){ l.v = $("lV2").value.trim(); l.cresc = $("lC").value.trim(); }
         if(md==="qxp"){ l.q = $("lQ").value.trim(); l.p = $("lP").value.trim(); l.qCresc = $("lQc").value.trim(); }
-        if(md==="pct"){ l.pct = $("lPc").value.trim(); l.base = $("lB").value; }
+        if(md==="pct"){ l.pct = $("lPc").value.trim(); l.base = $("lB").value; if(l.base==="multi"){ l.bases = Array.prototype.slice.call(document.querySelectorAll(".lMul:checked")).map(function(c){ return c.value; }); if(!l.bases.length){ toast("Marque ao menos uma linha para a base"); return; } } else delete l.bases; }
         if($("lAj")){ if($("lGrupo").value==="deducao" && md==="manual" && !$("lAj").checked) l.semAjuste = true; else delete l.semAjuste; }
         if(md==="manual"){ if(!l.meses || prevCalc) l.meses = (prevCalc || []).map(function(x){ return x ? money2(x) : ""; }); if(!l.meses.length) l.meses = ["","","","","","","","","","","",""]; }
         var arr = (o.linhas||[]).slice(); var i = arr.map(function(x){ return x.id; }).indexOf(l.id);
