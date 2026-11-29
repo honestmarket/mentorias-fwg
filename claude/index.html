@@ -181,7 +181,7 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .bgtab th{position:sticky;top:0;background:var(--aqua);color:#F3F9FE;font-weight:700;padding:9px 8px;text-align:right;white-space:nowrap}
 .bgtab td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 .bgtab .bgn{position:sticky;left:0;z-index:1;text-align:left;min-width:250px;max-width:280px;background:#fff;border-right:1px solid var(--line)}
-.bgtab th.bgn{background:var(--aqua);z-index:2}
+.bgtab th.bgn{background:var(--aqua);z-index:2}.bgtab th.bgt,.bgtab th.bgp{background:var(--aqua);color:#F3F9FE;font-size:12.5px}
 .bgtab .bgt{font-weight:700;background:#f6f8f9}.bgtab .bgp{color:var(--muted);font-size:11.5px}
 .bgtab tr.bgg td{background:#f1f5f6;font-weight:700;color:var(--aqua);border-top:1px solid var(--line)}.bgtab tr.bgg .bgn{background:#f1f5f6}.bggh{display:flex;justify-content:space-between;align-items:center;gap:6px}.bggh span{white-space:normal;line-height:1.25}
 .bgtab tr.bgs td{background:var(--aqua-soft);font-weight:800;color:var(--aqua)}.bgtab tr.bgs .bgn{background:var(--aqua-soft)}
@@ -190,7 +190,7 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.45}
 .bgline{border:0;background:none;text-align:left;cursor:pointer;padding:2px 0 2px 12px;font-family:inherit;width:100%}.bgline b{display:block;font-weight:600;color:var(--ink,#10181E);font-size:12.5px;white-space:normal}.bgline small{display:block;font-size:10.8px;color:var(--muted);white-space:normal}.bgline:hover b{color:var(--gold)}
 .bgadd{border:1px dashed var(--line);background:none;border-radius:999px;font-size:11px;font-weight:700;color:var(--aqua);padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}.bgadd:hover{border-color:var(--gold)}
 .bgtab tr.bge td{padding:6px 8px 6px 20px}
-.bgtab td.in{padding:2px 3px}.bgcell{width:78px;border:1px solid transparent;background:#fbf8ef;border-radius:6px;padding:4px 6px;text-align:right;font:inherit;font-size:12.5px}.bgcell:focus{outline:none;border-color:var(--gold);background:#fff}
+.bgtab td.in{padding:2px 3px}.bgcell{width:92px;border:1px solid transparent;background:#fbf8ef;border-radius:6px;padding:4px 6px;text-align:right;font:inherit;font-size:12.5px}.bgcell:focus{outline:none;border-color:var(--gold);background:#fff}
 .bgcls{width:100%;border-collapse:collapse;font-size:13px}.bgcls th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}.bgcls td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.bgcls tr.h td{background:#f1f5f6;font-weight:700;color:var(--aqua);font-size:12px}.bgcls select{padding:6px 8px;font-size:13px}.bgcls select.chg{border-color:var(--gold);background:#fbf6ea}.bgcls .iNm{padding:6px 8px;font-size:13px;width:100%}.bgcls td:nth-child(2){width:50%}.bgcls small{display:block;font-size:11px;color:var(--muted);margin-top:2px}.bgcls tr.off td{opacity:.45}
 .imptot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);background:#f6f8f9;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}.imptot b{color:var(--aqua)}.imptot .ok{color:var(--ok);font-weight:700}.imptot .dif{color:#9a6b12;font-weight:700}
 .bgmodos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bgmodos label{border:1.5px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;display:grid;gap:4px}.bgmodos label.on{border-color:var(--gold);background:rgba(186,146,57,.08)}.bgmodos input{display:none}.bgmodos b{font-size:13px;color:var(--aqua)}.bgmodos small{font-size:11.5px;color:var(--muted);line-height:1.35}
@@ -2186,13 +2186,13 @@ function tabBudget(m){
     ls.forEach(function(l){
       var arr = c.lin[l.id] || [];
       body += '<tr class="bgl"><td class="bgn"><button class="bgline" data-act="bgLinhaEdit" data-l="'+esc(l.id)+'" type="button"><b>'+esc(l.nome||"(sem nome)")+'</b><small>'+esc(bgDescr(l, o))+'</small></button></td>'+
-        arr.map(function(x, mi){ return l.modo==="manual" ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc((l.meses||[])[mi]||"")+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
+        arr.map(function(x, mi){ return l.modo==="manual" ? '<td class="in"><input class="bgcell" inputmode="decimal" data-l="'+esc(l.id)+'" data-mi="'+mi+'" value="'+esc(String((l.meses||[])[mi]||"").replace(/,00$/,""))+'" placeholder="0"></td>' : '<td class="calc">'+bgFmt(x)+'</td>'; }).join("")+
         '<td class="bgt">'+bgFmt(arr.reduce(function(s,x){ return s+x; },0))+'</td><td class="bgp">'+(rb?bgPct(arr.reduce(function(s,x){ return s+x; },0)/rb*100):"–")+'</td></tr>';
     });
     if(!ls.length) body += '<tr class="bgl bge"><td class="bgn" colspan="15"><button class="bgadd" data-act="bgLinhaNova" data-g="'+gr.k+'" type="button">+ Adicionar linha</button></td></tr>';
     if(gr.sub) body += row("bgs"+(gr.sk==="ll"?" bgll":""), esc("= "+gr.sub), c.tot[gr.sk]);
   });
-  h += '<div class="card bgcard"><div class="bgwrap"><table class="bgtab"><thead><tr><th class="bgn">'+esc(o.nome||"Budget")+'</th>'+mesHead+'<th class="bgt">Total</th><th class="bgp">% RB</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  h += '<div class="card bgcard"><div class="bgwrap"><table class="bgtab"><thead><tr><th class="bgn">'+esc(o.nome||"Budget")+'</th>'+mesHead+'<th class="bgt">'+esc(o.ano||"Total")+'</th><th class="bgp">% RB</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
   h += '<div class="card" style="margin-top:14px"><div class="card-b"><label class="lbl" for="bgNotas">Premissas e observações</label><textarea class="inp" id="bgNotas" data-o="'+esc(o.id)+'" style="min-height:70px" placeholder="Ex.: reajuste de preço em julho; contratação de 2 vendedores no 2º trimestre">'+esc(o.notas||"")+'</textarea></div></div>';
   return h;
 }
