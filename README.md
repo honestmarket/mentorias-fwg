@@ -36,3 +36,9 @@ Assistente de IA em pop-up (botão "ConsultorIA" no portal do mentorado e na pla
 - Isolamento: o mentorado só consegue perguntar se o servidor decifrar o pacote do portal dele com a chave da sessão; a busca na base usa só `escopo = 'livro'` e o id daquele mentorado. O modo mentor exige login de administrador.
 - Base de conhecimento: tabela `consultoria_docs` (migração 004). O mentor envia o livro em "Base da ConsultorIA" (rodapé do menu lateral). PDFs, Word e textos enviados nas mentorias e tarefas são indexados automaticamente para o próprio mentorado.
 - Variáveis na Netlify: `CONSULTORIA_SECRET` (igual a `consultoria_cfg.segredo`), opcional `CONSULTORIA_MODEL`.
+
+## Mentores convidados
+
+- O administrador master (tabela `admins`) cadastra mentores em "Equipe de mentores" (rodapé do menu) e marca os mentorados de cada um (tabela `mentores`, migração 005).
+- O banco (RLS) só entrega ao mentor os documentos dos mentorados liberados: mentorados, canvas, sessões, tarefas, arquivos, orçamentos e registros. Financeiro, contratos, acessos do portal e propostas ficam só com o master.
+- O mentor cria a senha em "Sou o mentor · entrar na plataforma" › "Primeiro acesso".

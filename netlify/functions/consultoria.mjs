@@ -26,11 +26,12 @@ async function snapshotDoMentorado(lookup, keyB64) {
     return JSON.parse(new TextDecoder().decode(pt));
   } catch (e) { return null; }
 }
-async function ehMentor(token) {
-  if (!token) return false;
-  const r = await sb(`/rest/v1/admins?select=email&limit=1`, { headers: { Authorization: "Bearer " + token } });
+// master (admins) ou mentor convidado com este mentorado liberado (tabela mentores)
+async function ehMentor(token, mid) {
+  if (!token || !mid) return false;
+  const r = await sb(`/rest/v1/rpc/consultoria_pode`, { method: "POST", headers: { Authorization: "Bearer " + token }, body: JSON.stringify({ p_mid: String(mid) }) });
   if (!r.ok) return false;
-  const rows = await r.json(); return Array.isArray(rows) && rows.length > 0;
+  return (await r.json()) === true;
 }
 async function trechos(mid, consulta) {
   if (!SECRET || !consulta) return [];
@@ -61,8 +62,8 @@ export default async (req) => {
   let contexto = "", mid = null, quem = "mentorado";
   if (body.modo === "mentor") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!(await ehMentor(tok))) return json({ erro: "Acesso de mentor não confirmado. Entre novamente." }, 401);
-    mid = String(body.mid || "") || null; contexto = String(body.contexto || "").slice(0, 120000); quem = "mentor";
+    mid = String(body.mid || "") || null;
+    if (!(await ehMentor(tok, mid))) return json({ erro: "Acesso de mentor a este mentorado não confirmado. Entre novamente." }, 401); contexto = String(body.contexto || "").slice(0, 120000); quem = "mentor";
   } else {
     const snap = await snapshotDoMentorado(String(body.lookup || ""), String(body.chave || ""));
     if (!snap) return json({ erro: "Não consegui confirmar seu acesso ao portal. Entre novamente." }, 401);

@@ -23,8 +23,10 @@
         SESSION = r.data && r.data.session;
         if(/type=recovery/.test(location.hash)){ showLogin("nova"); res(); return; }
         if(!SESSION){ ADMIN = false; if(location.hash==="#mentor") showLogin("entrar"); res(); return; }
-        sb.from("admins").select("email").limit(1).then(function(a){
-          ADMIN = !!(a.data && a.data.length);
+        sb.rpc("meu_papel").then(function(a){
+          var p = (a && a.data) || {};
+          ADMIN = p.papel==="master" || p.papel==="mentor";
+          window.FWG_HOSTED.papel = p.papel || ""; window.FWG_HOSTED.nome = p.nome || ""; window.FWG_HOSTED.mids = p.mids || [];
           if(!ADMIN){ sb.auth.signOut(); showLogin("entrar", "Este e-mail não tem acesso de mentor."); }
           res();
         }, function(){ ADMIN = false; res(); });

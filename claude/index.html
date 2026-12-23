@@ -485,6 +485,11 @@ details.ptask{display:block}details.ptask summary{display:flex;gap:9px;align-ite
 .cif textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px}
 .cift{font-size:10.5px;color:var(--muted);padding:0 12px 8px;background:#fff}
 @media print{.cifab,.cipanel{display:none!important}}
+
+body.fwg-mentor #nav [data-go=oportunidades],body.fwg-mentor #nav [data-go=financeiro],body.fwg-mentor [data-act=novoMentorado],body.fwg-mentor [data-act=delMentorado],body.fwg-mentor #bkLink,body.fwg-mentor #ciBaseLink,body.fwg-mentor #eqLink{display:none!important}
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:10px}
+.eqck{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;cursor:pointer}
+.eqck:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
 </style>
 </head>
 <body>
@@ -848,6 +853,11 @@ function render(force){
     if(ae && $("main").contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.id!=="fq"){ deferred = true; renderSide(); autoPublish(); return; }
   }
   deferred = false;
+  if(!isMaster()){
+    document.body.classList.add("fwg-mentor");
+    if(R.view==="financeiro" || R.view==="oportunidades") R.view = "painel";
+    if(R.view==="mentorado" && MASTER_TABS.indexOf(R.tab)>-1) R.tab = "visao";
+  }
   document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("on", b.dataset.go===R.view || (R.view==="mentorado" && b.dataset.go==="mentorados")); });
   renderSide();
   var main = $("main");
@@ -1009,6 +1019,7 @@ function viewMentee(m){
   h += '<div class="mhead">'+avatar(m,"lg")+'<div class="info"><div class="crumbs">'+esc(m.segmento||"Ambiente do mentorado")+'</div><h1>'+esc(menteeName(m))+'</h1><p class="sub">'+esc([ (m.participantes&&m.participantes.length? m.participantes.join(", ") : m.nome), m.cidade].filter(Boolean).join(" · ")||"")+' <span class="chip st-'+esc(st)+'" style="margin-left:6px">'+esc(ST_M[st])+'</span></p><div class="links">'+links.join("")+'</div></div></div>';
   var ac = acessoOf(m.id);
   var tabs = [["visao","Visão geral"],["cronograma","Cronograma",c.total],["plano","Plano de trabalho",open],["canvas","Canvas FWG"],["budget","Budget · DRE", bgOf(m.id).length],["arquivos","Arquivos e links",fl.length],["comercial","Comercial", (funilOf(m) && FUNIL_ABERTO.indexOf(funilOf(m).etapa)>-1) ? FUNIL_N[funilOf(m).etapa] : ""],["financeiro","Financeiro"],["acesso","Portal do mentorado", ac&&ac.ativo?"ativo":""],["dados","Dados cadastrais"]];
+  if(!isMaster()) tabs = tabs.filter(function(t){ return MASTER_TABS.indexOf(t[0])<0; });
   h += '<div class="tabs" id="tabs">'+tabs.map(function(t){ return '<button data-tab="'+t[0]+'" class="'+(R.tab===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="n">'+t[2]+'</span>':'')+'</button>'; }).join("")+'</div>';
   if(R.tab==="visao") h += tabVisao(m);
   else if(R.tab==="cronograma") h += tabCronograma(m);
@@ -1138,7 +1149,7 @@ function tabDados(m){
     row("Mentorias contratadas", m.sessoesContratadas)+row("Frequência", m.frequencia)+row("Duração padrão", m.duracaoPadrao?m.duracaoPadrao+" min":"")+
     '<div class="full">'+row("Objetivos da mentoria", m.objetivos).replace('font-weight:600"','font-weight:600;white-space:pre-wrap"')+'</div>'+
     '<div class="full">'+row("Observações", m.observacoes).replace('font-weight:600"','font-weight:600;white-space:pre-wrap"')+'</div>'+
-    '</div><div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="sub">Excluir remove o mentorado, as mentorias, as pendências, os registros de arquivos, o Canvas FWG, o financeiro e o acesso ao portal dele.</span><button class="btn danger" data-act="delMentorado">Excluir mentorado</button></div></div></div>';
+    '</div>'+(isMaster()?'':'<!--')+'<div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="sub">Excluir remove o mentorado, as mentorias, as pendências, os registros de arquivos, o Canvas FWG, o financeiro e o acesso ao portal dele.</span><button class="btn danger" data-act="delMentorado">Excluir mentorado</button></div>'+(isMaster()?'':'-->')+'</div></div>';
 }
 
 /* ---------- Canvas FWG (iframe) ---------- */
@@ -1404,7 +1415,7 @@ function act(a, el, e){
   if(a==="gcSyncAll") return gcSyncAll();
   if(a==="novoMentorado") return editMentee(null);
   if(a==="editMentorado") return editMentee(mentee(R.mid));
-  if(a==="delMentorado") return delMentee(mentee(R.mid));
+  if(a==="delMentorado") return isMaster() ? delMentee(mentee(R.mid)) : null;
   if(a==="novaSessao") return newSession(el && el.dataset.mid || (R.view==="mentorado"?R.mid:null));
   if(a==="gerarSerie") return genSeries(mentee(R.mid));
   if(a==="calPrev"){ cal.m--; if(cal.m<0){ cal.m=11; cal.y--; } return render(); }
@@ -3374,6 +3385,48 @@ if(window.claude && typeof window.claude.use==="function"){
 } else {
   clearTimeout(fallbackT); startLocal();
 }
+
+/* =========================================================
+   Mentores convidados (versão online): o master libera os mentorados
+   ========================================================= */
+var MASTER_TABS = ["comercial","financeiro","acesso"];
+function isMaster(){ return !(window.FWG_HOSTED && window.FWG_HOSTED.papel==="mentor"); }
+function equipeDlg(){
+  var sb = window.FWG_HOSTED && window.FWG_HOSTED.sb; if(!sb || !isMaster()) return;
+  var ms = D.mentorados.slice().sort(function(a,b){ return menteeName(a).localeCompare(menteeName(b)); });
+  openModal('<div class="dlg-h"><h3>Equipe de mentores</h3><p>Cada mentor entra na versão online com o próprio e-mail e vê só os mentorados marcados aqui: mentorias, plano de trabalho, Canvas FWG, Budget · DRE e arquivos. Financeiro, contratos, portal do mentorado, oportunidades e propostas ficam só com você.</p></div><div class="dlg-b"><div id="eqBody"><p class="sub">Carregando…</p></div></div><div class="dlg-f"><button class="btn" id="cNo" type="button">Fechar</button></div>', function(){
+    $("cNo").onclick = closeModal;
+    var draw = function(){
+      sb.from("mentores").select("email,nome,mids").order("nome").then(function(r){
+        if(r.error){ $("eqBody").innerHTML = '<p class="sub">Não foi possível carregar a equipe: '+esc(r.error.message)+'</p>'; return; }
+        var rows = r.data||[];
+        $("eqBody").innerHTML = rows.map(function(x){
+          return '<div class="psec" data-eq="'+esc(x.email)+'"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h4 style="margin:0">'+esc(x.nome||x.email)+'</h4><span class="sub">'+esc(x.email)+' · '+(x.mids||[]).filter(function(id){ return mentee(id); }).length+' mentorado(s) liberado(s)</span></div><button class="btn sm ghost danger" data-eqdel type="button">Remover mentor</button></div>'+
+            '<div class="eqgrid">'+(ms.length ? ms.map(function(m){ return '<label class="eqck"><input type="checkbox" value="'+esc(m.id)+'"'+((x.mids||[]).indexOf(m.id)>-1?' checked':'')+'> <span>'+esc(menteeName(m))+'</span></label>'; }).join("") : '<p class="sub">Nenhum mentorado cadastrado.</p>')+'</div>'+
+            '<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn sm pri" data-eqsave type="button">Salvar acesso</button></div></div>';
+        }).join("") + '<div class="psec"><h4>Adicionar mentor</h4><div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">'+field("eqNome","Nome","")+field("eqEmail","E-mail","",{extra:'type="email"'})+'<button class="btn" id="eqAdd" type="button">Adicionar</button></div><p class="sub" style="margin:8px 0 0">No primeiro acesso, o mentor abre o site, clica em <b>Sou o mentor · entrar na plataforma</b> › <b>Primeiro acesso</b> e cria a senha com este e-mail.</p></div>';
+        $("eqBody").querySelectorAll("[data-eq]").forEach(function(box){
+          var em = box.getAttribute("data-eq");
+          box.querySelector("[data-eqsave]").onclick = function(){
+            var mids = Array.prototype.map.call(box.querySelectorAll("input[type=checkbox]:checked"), function(i){ return i.value; });
+            sb.from("mentores").update({mids:mids}).eq("email", em).then(function(r2){ if(r2.error) toast("Não foi possível salvar: "+r2.error.message); else { toast("Acesso atualizado"); draw(); } });
+          };
+          box.querySelector("[data-eqdel]").onclick = function(){
+            confirmDlg("Remover este mentor?", "Ele perde o acesso a todos os mentorados. Os registros que ele criou continuam na plataforma.", "Remover", function(){
+              sb.from("mentores").delete().eq("email", em).then(function(r2){ if(r2.error) toast("Não foi possível remover: "+r2.error.message); else { toast("Mentor removido"); } equipeDlg(); });
+            });
+          };
+        });
+        $("eqAdd").onclick = function(){
+          var nome = $("eqNome").value.trim(), em = $("eqEmail").value.trim().toLowerCase();
+          if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Informe um e-mail válido");
+          sb.from("mentores").insert({email:em, nome:nome||em, mids:[]}).then(function(r2){ if(r2.error) toast("Não foi possível adicionar: "+r2.error.message); else { toast("Mentor adicionado"); draw(); } });
+        };
+      });
+    };
+    draw();
+  }, "wide");
+}
 /* =========================================================
    ConsultorIA · assistente da mentoria (versão online)
    ========================================================= */
@@ -3582,6 +3635,7 @@ function ciBaseDlg(){
   var hk = function(f0){ return function(){ var x = f0.apply(this, arguments); try { ciMount(); ciFabVis(); } catch(e){} return x; }; };
   render = hk(render); renderPortal = hk(renderPortal); closePortal = hk(closePortal); portalLogout = hk(portalLogout); openPortalPreview = hk(openPortalPreview);
   var lk = document.getElementById("bkLink");
+  if(lk && window.FWG_HOSTED){ var eq = document.createElement("a"); eq.href = "#"; eq.id = "eqLink"; eq.textContent = "Equipe de mentores"; eq.style.cssText = "color:inherit;opacity:.8;font-size:11.5px;display:block;margin-bottom:6px"; eq.onclick = function(e){ e.preventDefault(); if(IS_MENTOR && isMaster()) equipeDlg(); }; lk.parentNode.insertBefore(eq, lk); }
   if(lk && window.FWG_HOSTED){ var a = document.createElement("a"); a.href = "#"; a.id = "ciBaseLink"; a.textContent = "Base da ConsultorIA"; a.style.cssText = "color:inherit;opacity:.8;font-size:11.5px;display:block;margin-bottom:6px"; a.onclick = function(e){ e.preventDefault(); if(IS_MENTOR) ciBaseDlg(); }; lk.parentNode.insertBefore(a, lk); }
 })();
 
