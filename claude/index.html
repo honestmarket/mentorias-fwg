@@ -467,7 +467,7 @@ details.ptask{display:block}details.ptask summary{display:flex;gap:9px;align-ite
 .cih{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;background:var(--aqua);color:var(--white)}
 .cih b{font-size:15px}.cih small{display:block;font-size:11.5px;opacity:.75;margin-top:2px}
 .cih .x{background:none;border:0;color:var(--white);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
-.cil{background:rgba(243,249,254,.12);border:0;color:var(--white);font:inherit;font-size:11.5px;border-radius:999px;padding:5px 10px;cursor:pointer}
+.cil[hidden]{display:none}.cil{background:rgba(243,249,254,.12);border:0;color:var(--white);font:inherit;font-size:11.5px;border-radius:999px;padding:5px 10px;cursor:pointer}
 .cib{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7fafb}
 .ciwel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px}.ciwel p{margin:6px 0 0;color:var(--muted)}
 .cisug{display:flex;flex-wrap:wrap;gap:6px}
@@ -3481,12 +3481,12 @@ function ciOpen(){
   var hist = ciHist(), modo = ciModo();
   var sug = modo==="mentorado" ? ["Resuma o que conversamos na última mentoria", "Quais são as minhas entregas mais urgentes?", "Analise o meu DRE e aponte 3 alavancas", "Monte uma pauta para a próxima mentoria", "Onde estou mais fraco no diagnóstico?"]
     : ["Prepare a pauta da próxima mentoria", "Quais pendências estão atrasadas?", "Pontos de atenção no DRE", "Quais temas ainda não aprofundamos?"];
-  P.innerHTML = '<div class="cih"><div><b>ConsultorIA</b><small>'+esc(alvo.nome)+(modo==="mentor"?' · visão do mentor':'')+'</small></div><div style="display:flex;gap:4px">'+(hist.length?'<button class="cil" id="ciNew" type="button" title="Nova conversa">Nova conversa</button>':'')+(modo==="mentor" && !(R.view==="mentorado" && R.mid)?'<button class="cil" id="ciTroca" type="button">Trocar</button>':'')+'<button class="x" id="ciX" type="button" title="Fechar">×</button></div></div>'+
+  P.innerHTML = '<div class="cih"><div><b>ConsultorIA</b><small>'+esc(alvo.nome)+(modo==="mentor"?' · visão do mentor':'')+'</small></div><div style="display:flex;gap:4px">'+'<button class="cil" id="ciNew" type="button" title="Apaga as perguntas e respostas desta conversa"'+(hist.length?'':' hidden')+'>Limpar histórico</button>'+(modo==="mentor" && !(R.view==="mentorado" && R.mid)?'<button class="cil" id="ciTroca" type="button">Trocar</button>':'')+'<button class="x" id="ciX" type="button" title="Fechar">×</button></div></div>'+
     '<div class="cib" id="ciMsgs">'+(hist.length ? hist.map(ciBubble).join("") : '<div class="ciwel"><b>Olá! Sou a ConsultorIA.</b><p>'+(modo==="mentorado" ? 'Tiro dúvidas e trago direcionamentos com base nas suas mentorias, no plano de trabalho, no diagnóstico do Canvas FWG, no seu DRE e nos materiais da mentoria, além dos conceitos de gestão do Murilo.' : 'Uso os dados de '+esc(alvo.nome)+' (mentorias, notas, plano, Canvas, DRE e materiais) e a sua base de conhecimento para preparar pautas e direcionamentos.')+'</p></div><div class="cisug">'+sug.map(function(x){ return '<button type="button" class="cis">'+esc(x)+'</button>'; }).join("")+'</div>')+'</div>'+
     '<form class="cif" id="ciForm"><textarea id="ciIn" rows="2" placeholder="Pergunte sobre a sua mentoria, o DRE, uma pauta…"></textarea><button class="btn pri" id="ciSend" type="submit">Enviar</button></form>'+
     '<div class="cift">Respostas geradas por IA a partir dos dados da sua mentoria. Confirme decisões importantes com o seu mentor.</div>';
   $("ciX").onclick = ciClose;
-  if($("ciNew")) $("ciNew").onclick = function(){ ciSaveHist([]); ciOpen(); };
+  $("ciNew").onclick = function(){ if(CI.busy) return; ciSaveHist([]); ciOpen(); toast("Histórico da ConsultorIA limpo"); };
   if($("ciTroca")) $("ciTroca").onclick = function(){ CI.mentorMid = null; ciOpen(); };
   P.querySelectorAll(".cis").forEach(function(b){ b.onclick = function(){ ciSend(b.textContent); }; });
   $("ciForm").onsubmit = function(e){ e.preventDefault(); ciSend($("ciIn").value); };
@@ -3499,7 +3499,7 @@ function ciSend(txt){
   var alvo = ciAlvo(); if(!alvo) return;
   var modo = ciModo(), hist = ciHist(), M = $("ciMsgs");
   if(!hist.length) M.innerHTML = "";
-  hist.push({role:"user", content:txt}); ciSaveHist(hist);
+  hist.push({role:"user", content:txt}); ciSaveHist(hist); if($("ciNew")) $("ciNew").hidden = false;
   M.insertAdjacentHTML("beforeend", ciBubble({role:"user", content:txt})+'<div class="cim a ciw" id="ciWait"><span></span><span></span><span></span></div>');
   M.scrollTop = M.scrollHeight; $("ciIn").value = ""; CI.busy = true; $("ciSend").disabled = true;
   var prev = hist.slice(0, -1).map(function(m){ return {role:m.role, content:m.content}; });
