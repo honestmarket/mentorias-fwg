@@ -27,3 +27,12 @@ como estão no artefato; `src/build.py` gera o site a partir deles, trocando ape
 - Portal do Mentorado: o mentorado entra só com o usuário e a senha do portal, sem conta no Claude.
 - Google Agenda: botão "Adicionar ao Google Agenda" (a sincronização automática usa o conector do Claude).
 - Arquivos no bucket `arquivos` do Supabase, servidos em `/_blob/...` (nomes aleatórios, acessíveis por link).
+
+## ConsultorIA
+
+Assistente de IA em pop-up (botão "ConsultorIA" no portal do mentorado e na plataforma do mentor).
+
+- Servidor: `netlify/functions/consultoria.mjs` (rota `/api/consultoria`), usando o Netlify AI Gateway (Anthropic SDK, sem chave própria; consome créditos da Netlify).
+- Isolamento: o mentorado só consegue perguntar se o servidor decifrar o pacote do portal dele com a chave da sessão; a busca na base usa só `escopo = 'livro'` e o id daquele mentorado. O modo mentor exige login de administrador.
+- Base de conhecimento: tabela `consultoria_docs` (migração 004). O mentor envia o livro em "Base da ConsultorIA" (rodapé do menu lateral). PDFs, Word e textos enviados nas mentorias e tarefas são indexados automaticamente para o próprio mentorado.
+- Variáveis na Netlify: `CONSULTORIA_SECRET` (igual a `consultoria_cfg.segredo`), opcional `CONSULTORIA_MODEL`.

@@ -1,0 +1,9 @@
+{
+  "name": "mentorias-fwg",
+  "private": true,
+  "type": "module",
+  "description": "Plataforma de Mentorias FWG — site estático + função da ConsultorIA (Netlify AI Gateway)",
+  "dependencies": {
+    "@anthropic-ai/sdk": ">=0.30.0"
+  }
+}

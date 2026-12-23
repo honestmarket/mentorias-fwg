@@ -156,5 +156,7 @@
   window.FWG_HOSTED.sair = function(){ var sb = client(); (sb ? sb.auth.signOut() : Promise.resolve()).then(function(){ location.hash = ""; location.reload(); }); };
   window.FWG_HOSTED.trocarSenha = function(){ showLogin("nova"); };
   window.FWG_HOSTED.email = function(){ return user.email(); };
+  Object.defineProperty(window.FWG_HOSTED, "sb", { get:function(){ return client(); } });
+  window.FWG_HOSTED.token = function(){ var sb = client(); return sb ? sb.auth.getSession().then(function(r){ return (r && r.data && r.data.session && r.data.session.access_token) || ""; }) : Promise.resolve(""); };
   boot().then(function(){ window.FWG_HOSTED.ready = true; });
 })();

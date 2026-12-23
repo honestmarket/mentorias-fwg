@@ -481,6 +481,33 @@ details.ptask{display:block}details.ptask summary{display:flex;gap:9px;align-ite
   .fchart{grid-template-columns:repeat(6,minmax(0,1fr));height:auto}
   .fcol{height:150px}
 }
+
+.cifab{position:fixed;right:22px;bottom:22px;z-index:900;display:flex;align-items:center;gap:9px;padding:12px 18px;border:0;border-radius:999px;background:var(--aqua);color:var(--white);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,47,56,.35)}
+.cifab:hover{background:#003f4b}.cifab b{letter-spacing:.02em}
+.cidot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(186,146,57,.25)}
+.cipanel{position:fixed;right:22px;bottom:80px;z-index:901;width:min(420px,calc(100vw - 24px));height:min(620px,calc(100vh - 110px));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(16,24,30,.28);display:flex;flex-direction:column;overflow:hidden}
+.cipanel[hidden]{display:none}
+.cih{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;background:var(--aqua);color:var(--white)}
+.cih b{font-size:15px}.cih small{display:block;font-size:11.5px;opacity:.75;margin-top:2px}
+.cih .x{background:none;border:0;color:var(--white);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+.cil{background:rgba(243,249,254,.12);border:0;color:var(--white);font:inherit;font-size:11.5px;border-radius:999px;padding:5px 10px;cursor:pointer}
+.cib{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7fafb}
+.ciwel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px}.ciwel p{margin:6px 0 0;color:var(--muted)}
+.cisug{display:flex;flex-wrap:wrap;gap:6px}
+.cis{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;color:var(--aqua);cursor:pointer;text-align:left}
+.cis:hover{border-color:var(--gold);background:var(--gold-soft)}
+.cim{max-width:88%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.5;word-wrap:break-word}
+.cim.u{align-self:flex-end;background:var(--aqua);color:var(--white);border-bottom-right-radius:4px}
+.cim.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.cim.e{align-self:flex-start;background:#fdecec;color:#8a1f1f;border:1px solid #f3c4c4}
+.cim p{margin:0 0 6px}.cim p:last-child{margin-bottom:0}.cim ul{margin:4px 0 6px;padding-left:18px}.cim li{margin:2px 0}
+.cifo{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted)}
+.ciw{display:flex;gap:4px;padding:14px}.ciw span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:ciB 1s infinite}.ciw span:nth-child(2){animation-delay:.15s}.ciw span:nth-child(3){animation-delay:.3s}
+@keyframes ciB{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.cif{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff}
+.cif textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px}
+.cift{font-size:10.5px;color:var(--muted);padding:0 12px 8px;background:#fff}
+@media print{.cifab,.cipanel{display:none!important}}
 </style>
 </head>
 <body>
@@ -1586,7 +1613,7 @@ function uploadFiles(files, mid, sid, tid){
     if(TEXT_TYPES[ext]) opts.type = TEXT_TYPES[ext]; else if(!f.type){ opts.type = ext==="pdf" ? "application/pdf" : undefined; if(!opts.type) delete opts.type; }
     toast("Enviando "+f.name+"…");
     assetsApi.upload(f, opts).then(function(r){
-      return store("arquivos", uid(), {mid:mid, sid:sid||"", tid:tid||"", tipo:"arquivo", nome:f.name, assetId:r.id, contentType:r.contentType, size:r.sizeBytes, criadoEm:new Date().toISOString()}).then(function(){ toast(f.name+" enviado"); });
+      var nid = uid(), nf = {mid:mid, sid:sid||"", tid:tid||"", tipo:"arquivo", nome:f.name, assetId:r.id, contentType:r.contentType, size:r.sizeBytes, criadoEm:new Date().toISOString()}; return store("arquivos", nid, nf).then(function(){ toast(f.name+" enviado"); if(window.FWG_HOSTED) ciIndexarArquivo(Object.assign({id:nid}, nf)).catch(function(){}); });
     }, function(err){ toast(f.name+": "+uploadErrMsg(err)); }).then(function(){ run(i+1); });
   };
   run(0);
@@ -1594,7 +1621,7 @@ function uploadFiles(files, mid, sid, tid){
 function delFile(fid){
   var f = D.arquivos.filter(function(z){ return z.id===fid; })[0]; if(!f) return;
   confirmDlg("Excluir "+(f.tipo==="link"?"link":"arquivo")+"?", "“"+(f.nome||"")+"” será excluído"+(f.tipo==="link"?"":" definitivamente")+".", "Excluir", function(){
-    var p = remove("arquivos", fid);
+    var p = remove("arquivos", fid); if(window.FWG_HOSTED && f.tipo!=="link") ciRemover(f.mid, fid).catch(function(){});
     if(f.tipo!=="link" && f.assetId && assetsApi){ p = p.then(function(){ return assetsApi.delete(f.assetId).catch(function(){}); }); }
     p.then(function(){ toast("Excluído"); if(f.sid) refreshDrawerFiles(); if(f.tid) refreshTaskFiles(); });
   });
@@ -3091,6 +3118,7 @@ function buildPortal(mid){
   var m = mentee(mid); if(!m) return null;
   return {
     v:1,
+    mid:m.id,
     mentorado:{empresa:m.empresa||"", nome:m.nome||"", participantes:m.participantes||[], segmento:m.segmento||"", programa:m.programa||"", inicio:m.inicio||"", termino:m.termino||"", sessoesContratadas:m.sessoesContratadas||"", frequencia:m.frequencia||"", objetivos:m.objetivos||"", logoId:m.logoId||""},
     etapas: etapasOf(m).map(function(e){ return {t:e.t, d:e.d||"", status:e.status||"afazer"}; }),
     sessoes: sessOf(mid).filter(function(s){ return s.status!=="cancelada"; }).map(function(s){ return {id:s.id, titulo:s.titulo||"", data:s.data||"", hora:s.hora||"", horaFim:horaFim(s), duracao:s.duracao||"", formato:s.formato||"", linkReuniao:s.linkReuniao||"", status:s.status||"planejada", pauta:s.pauta||[], temasDiscutidos:s.temasDiscutidos||[], temasExecutados:s.temasExecutados||[], notas:s.notas||""}; }),
@@ -3182,7 +3210,7 @@ function acessoAct(a, el){
     return createAccess(m.id, u, p).then(function(){ credsDlg(m, u, p); }, function(err){ el.disabled=false; el.textContent="Criar acesso"; toast(err && err.code==="user_taken" ? "Esse usuário já é de outro mentorado" : "Não foi possível criar o acesso"); });
   }
   if(a==="aPublicar"){ return publishPortal(m.id, true).then(function(){ toast("Portal atualizado"); }); }
-  if(a==="aPreview"){ var snap = buildPortal(m.id); return openPortalPreview(Object.assign({geradoEm:new Date().toISOString()}, snap)); }
+  if(a==="aPreview"){ var snap = buildPortal(m.id); PT.previewMid = m.id; return openPortalPreview(Object.assign({geradoEm:new Date().toISOString()}, snap)); }
   if(a==="aReset"){
     var ac = acessoOf(m.id);
     return confirmDlg("Redefinir a senha?", "Uma nova senha será gerada para "+ac.usuario+". A senha atual deixa de funcionar na hora.", "Redefinir", function(){
@@ -3371,6 +3399,217 @@ if(window.claude && typeof window.claude.use==="function"){
 } else {
   clearTimeout(fallbackT); startLocal();
 }
+/* =========================================================
+   ConsultorIA · assistente da mentoria (versão online)
+   ========================================================= */
+var CI = {open:false, busy:false, mid:null};
+function ciDisponivel(){ return !!window.FWG_HOSTED; }
+function ciLinhas(arr){ return (arr||[]).filter(Boolean).map(function(x){ return "  - "+x; }).join("\n"); }
+function ciFmt(n){ return brl(Math.round(n||0)); }
+/* texto de contexto a partir do pacote do portal (só dados deste mentorado) */
+function ciContexto(s, priv){
+  var mo = s.mentorado||{}, L = [], t = todayISO();
+  L.push("EMPRESA: "+(mo.empresa||"")+(mo.segmento?" · segmento: "+mo.segmento:"")+(mo.nome?" · contato: "+mo.nome:"")+((mo.participantes||[]).length?" · participantes: "+mo.participantes.join(", "):""));
+  if(mo.programa || mo.inicio) L.push("PROGRAMA: "+(mo.programa||"Mentoria FWG")+(mo.inicio?" · de "+brDate(mo.inicio):"")+(mo.termino?" a "+brDate(mo.termino):"")+(mo.frequencia?" · "+mo.frequencia:""));
+  if(mo.objetivos) L.push("OBJETIVOS DA MENTORIA: "+mo.objetivos);
+  L.push("HOJE: "+brDate(t));
+  if((s.etapas||[]).length) L.push("\nJORNADA:\n"+s.etapas.map(function(e){ return "  - "+e.t+" ["+({feito:"concluída", andamento:"em andamento"}[e.status]||"a fazer")+"]"; }).join("\n"));
+  var ses = (s.sessoes||[]).slice().sort(sessSort);
+  if(ses.length) L.push("\nMENTORIAS:\n"+ses.map(function(x){
+    var p = ["• "+brDate(x.data)+(x.hora?" "+faixa(x):"")+" · "+(x.titulo||"Mentoria")+" · "+(ST_S[x.status]||x.status||"")];
+    if((x.pauta||[]).filter(Boolean).length) p.push("  Pauta:\n"+ciLinhas(x.pauta));
+    if((x.temasDiscutidos||[]).filter(Boolean).length) p.push("  Temas discutidos:\n"+ciLinhas(x.temasDiscutidos));
+    if((x.temasExecutados||[]).filter(Boolean).length) p.push("  Temas executados:\n"+ciLinhas(x.temasExecutados));
+    if(x.notas) p.push("  Resumo: "+x.notas);
+    if(priv && x.notasPrivadas) p.push("  Notas privadas do mentor: "+x.notasPrivadas);
+    return p.join("\n"); }).join("\n"));
+  var tk = s.tarefas||[];
+  if(tk.length) L.push("\nPLANO DE TRABALHO:\n"+tk.map(function(x){
+    var ck = (x.checklist||[]); return "• "+x.texto+" · responsável: "+(RESP[x.resp]||x.resp||"")+" · "+({feito:"concluída", andamento:"em andamento"}[x.status]||"a fazer")+(x.prazo?" · prazo "+brDate(x.prazo)+(x.status!=="feito" && x.prazo<t?" (ATRASADA)":""):"")+(x.assess?" · item do assessment: "+x.assess:"")+
+      (x.descricao?"\n  Descrição: "+x.descricao:"")+(ck.length?"\n  Checklist: "+ck.map(function(c){ return (c.ok?"[x] ":"[ ] ")+c.t; }).join("; "):"")+(priv && x.notasPrivadas?"\n  Notas privadas do mentor: "+x.notasPrivadas:""); }).join("\n"));
+  var r = s.resumo;
+  if(r && r.maturidade!=null) L.push("\nDIAGNÓSTICO CANVAS FWG (assessment de profissionalização):\n  Maturidade geral: "+fmtN(r.maturidade)+"%\n"+(r.areas||[]).filter(function(a){ return a.p!=null; }).map(function(a){ return "  - "+a.t+": "+fmtN(a.p)+"%"; }).join("\n")+((r.metas||[]).length?"\n  Metas: "+r.metas.map(function(x){ return x.nome+(x.prazo?" (prazo "+x.prazo+")":""); }).join("; "):"")+
+    (r.fatMes?"\n  Faturamento mensal: "+ciFmt(r.fatMes):"")+(r.headcount?"\n  Pessoas: "+r.headcount:"")+(r.lucroPct!=null && r.lucroPct!==""?"\n  Lucro líquido: "+fmtN(r.lucroPct)+"%":"")+(r.produtos?"\n  Produtos/serviços cadastrados: "+r.produtos:""));
+  (s.orcamentos||[]).forEach(function(o0){
+    var o = bgNorm(JSON.parse(JSON.stringify(o0))), c = bgCalc(o), A = c.A, rb = A.rb||0, pc = function(v){ return rb ? " ("+bgPct(v/rb*100)+")" : ""; };
+    var p = ["\nBUDGET / DRE: "+(o.nome||"Budget")+" · ano "+(o.ano||""),
+      "  Receita bruta no ano: "+ciFmt(rb)+" · Receita líquida: "+ciFmt(A.rl)+" · Margem de contribuição: "+ciFmt(A.mc)+pc(A.mc)+" · EBITDA antes do pró-labore: "+ciFmt(A.ebitda)+pc(A.ebitda)+" · Resultado após pró-labore: "+ciFmt(A.rop)+" · Lucro líquido: "+ciFmt(A.ll)+pc(A.ll),
+      "  Ponto de equilíbrio: "+(c.pe!=null?ciFmt(c.pe)+"/mês de receita bruta":"margem de contribuição negativa")+" · Fixos: "+ciFmt(c.fixos/12)+"/mês",
+      "  Mês a mês (receita bruta | lucro líquido): "+MES_C.map(function(mn, i){ return mn+" "+ciFmt(c.tot.rb[i])+" | "+ciFmt(c.tot.ll[i]); }).join("; ")];
+    BG_GRUPOS.forEach(function(gr){
+      var ls = (o.linhas||[]).filter(function(l){ return l.g===gr.k; }); if(gr.k==="receita"){ ls = bgPremLinhas(o).concat(ls); var ch = bgChurnLinha(o); if(ch) ls.push(ch); }
+      if(!ls.length) return;
+      p.push("  "+gr.t+": "+ciFmt(sumA(c.g[gr.k]))+pc(sumA(c.g[gr.k])));
+      ls.forEach(function(l){ var a = c.lin[l.id]||[]; p.push("    · "+l.nome+": "+ciFmt(sumA(a))+" no ano"+(l.virtual?" (premissa comercial)":"")+(l.origem==="mentorado"?" (criada pelo mentorado)":"")); });
+    });
+    var P = o.premissas;
+    if(P && (P.itens||[]).length) p.push("  Premissas comerciais: "+bgPremCalc(o).map(function(x){ return x.nome+" · "+(x.it.tipo==="recorrente"?"ticket mensal ":"ticket ")+ciFmt(bgNum(x.it.ticket))+(x.parc>1?" em "+x.parc+"x":"")+" · "+Math.round(sumA(x.cli))+" novos clientes no ano · receita "+ciFmt(sumA(x.vals)); }).join("; ")+(P.churn?" · churn "+P.churn+"% ao mês":""));
+    var F = bgFunilCalc(o); if(F) p.push("  Funil de vendas: "+Math.round(sumA(F.leads))+" leads, "+Math.round(sumA(F.demos))+" demos executadas, "+Math.round(sumA(F.cli))+" novos clientes no ano"+(F.gargalo.some(Boolean)?" · pré-vendas é gargalo em "+MES_C.filter(function(_, i){ return F.gargalo[i]; }).join(", "):""));
+    if(o.notas) p.push("  Premissas e observações: "+o.notas);
+    L.push(p.join("\n"));
+  });
+  var fs = s.arquivos||[];
+  if(fs.length) L.push("\nMATERIAIS COMPARTILHADOS:\n"+fs.map(function(f){ return "  - "+(f.nome||"Arquivo")+(f.tipo==="link"?" (link: "+(f.url||"")+")":""); }).join("\n"));
+  return L.join("\n");
+}
+function ciMd(t){
+  var h = esc(t||"").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,4}\s*(.+)$/gm, "<b>$1</b>");
+  var out = [], inList = false;
+  h.split("\n").forEach(function(ln){
+    var m = /^\s*(?:[-•*]|\d+[.)])\s+(.*)$/.exec(ln);
+    if(m){ if(!inList){ out.push("<ul>"); inList = true; } out.push("<li>"+m[1]+"</li>"); }
+    else { if(inList){ out.push("</ul>"); inList = false; } out.push(ln.trim() ? "<p>"+ln+"</p>" : ""); }
+  });
+  if(inList) out.push("</ul>");
+  return out.join("");
+}
+function ciKey(){ return "fwg-ci-"+(CI.mid||"x"); }
+function ciHist(){ try { return JSON.parse(sessionStorage.getItem(ciKey())||"[]"); } catch(e){ return []; } }
+function ciSaveHist(h){ try { sessionStorage.setItem(ciKey(), JSON.stringify(h.slice(-30))); } catch(e){} }
+function ciModo(){ return $("portal") && !$("portal").hidden && PT.snap && !PT.preview ? "mentorado" : "mentor"; }
+function ciAlvo(){
+  if(ciModo()==="mentorado") return {mid:PT.snap.mid || "portal", nome:(PT.snap.mentorado||{}).empresa||"", snap:PT.snap};
+  var mid = (PT.preview && PT.previewMid) || (R.view==="mentorado" && R.mid) || CI.mentorMid;
+  var m = mid && mentee(mid);
+  if(!m) return null;
+  var snap = buildPortal(m.id), sp = {}, tp = {};
+  sessOf(m.id).forEach(function(x){ if(x.notasPrivadas) sp[x.id] = x.notasPrivadas; });
+  tasksOf(m.id).forEach(function(x){ if(x.notasPrivadas) tp[x.id] = x.notasPrivadas; });
+  (snap.sessoes||[]).forEach(function(x){ if(sp[x.id]) x.notasPrivadas = sp[x.id]; });
+  (snap.tarefas||[]).forEach(function(x){ if(tp[x.id]) x.notasPrivadas = tp[x.id]; });
+  return {mid:m.id, nome:menteeName(m), snap:snap};
+}
+function ciMount(){
+  if(!ciDisponivel() || $("ciFab")) return;
+  var b = document.createElement("button"); b.id = "ciFab"; b.className = "cifab"; b.type = "button";
+  b.innerHTML = '<span class="cidot"></span><b>ConsultorIA</b>'; b.onclick = function(){ CI.open ? ciClose() : ciOpen(); };
+  document.body.appendChild(b);
+  var p = document.createElement("div"); p.id = "ciPanel"; p.className = "cipanel"; p.hidden = true; document.body.appendChild(p);
+  ciFabVis();
+}
+function ciFabVis(){
+  var b = $("ciFab"); if(!b) return;
+  var portalOn = $("portal") && !$("portal").hidden, show = portalOn ? !!PT.snap : (IS_MENTOR && mode!=="carregando");
+  b.hidden = !show; if(!show) ciClose();
+}
+function ciClose(){ CI.open = false; var p = $("ciPanel"); if(p) p.hidden = true; }
+function ciOpen(){
+  var alvo = ciAlvo(), P = $("ciPanel");
+  CI.open = true; P.hidden = false;
+  if(!alvo){
+    var ms = D.mentorados.slice().sort(function(a,b){ return menteeName(a).localeCompare(menteeName(b)); });
+    P.innerHTML = '<div class="cih"><div><b>ConsultorIA</b><small>Escolha o mentorado</small></div><button class="x" id="ciX" type="button">×</button></div><div class="cib"><p class="sub">Sobre qual mentorado você quer conversar? A ConsultorIA usa só os dados dele.</p><select class="inp" id="ciPick">'+ms.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(menteeName(m))+'</option>'; }).join("")+'</select><button class="btn pri" id="ciGo" type="button" style="margin-top:10px">Conversar</button></div>';
+    $("ciX").onclick = ciClose; $("ciGo").onclick = function(){ CI.mentorMid = $("ciPick").value; ciOpen(); };
+    return;
+  }
+  CI.mid = alvo.mid;
+  var hist = ciHist(), modo = ciModo();
+  var sug = modo==="mentorado" ? ["Resuma o que conversamos na última mentoria", "Quais são as minhas entregas mais urgentes?", "Analise o meu DRE e aponte 3 alavancas", "Monte uma pauta para a próxima mentoria", "Onde estou mais fraco no diagnóstico?"]
+    : ["Prepare a pauta da próxima mentoria", "Quais pendências estão atrasadas?", "Pontos de atenção no DRE", "Quais temas ainda não aprofundamos?"];
+  P.innerHTML = '<div class="cih"><div><b>ConsultorIA</b><small>'+esc(alvo.nome)+(modo==="mentor"?' · visão do mentor':'')+'</small></div><div style="display:flex;gap:4px">'+(hist.length?'<button class="cil" id="ciNew" type="button" title="Nova conversa">Nova conversa</button>':'')+(modo==="mentor" && !(R.view==="mentorado" && R.mid)?'<button class="cil" id="ciTroca" type="button">Trocar</button>':'')+'<button class="x" id="ciX" type="button" title="Fechar">×</button></div></div>'+
+    '<div class="cib" id="ciMsgs">'+(hist.length ? hist.map(ciBubble).join("") : '<div class="ciwel"><b>Olá! Sou a ConsultorIA.</b><p>'+(modo==="mentorado" ? 'Tiro dúvidas e trago direcionamentos com base nas suas mentorias, no plano de trabalho, no diagnóstico do Canvas FWG, no seu DRE e nos materiais da mentoria, além dos conceitos de gestão do Murilo.' : 'Uso os dados de '+esc(alvo.nome)+' (mentorias, notas, plano, Canvas, DRE e materiais) e a sua base de conhecimento para preparar pautas e direcionamentos.')+'</p></div><div class="cisug">'+sug.map(function(x){ return '<button type="button" class="cis">'+esc(x)+'</button>'; }).join("")+'</div>')+'</div>'+
+    '<form class="cif" id="ciForm"><textarea id="ciIn" rows="2" placeholder="Pergunte sobre a sua mentoria, o DRE, uma pauta…"></textarea><button class="btn pri" id="ciSend" type="submit">Enviar</button></form>'+
+    '<div class="cift">Respostas geradas por IA a partir dos dados da sua mentoria. Confirme decisões importantes com o seu mentor.</div>';
+  $("ciX").onclick = ciClose;
+  if($("ciNew")) $("ciNew").onclick = function(){ ciSaveHist([]); ciOpen(); };
+  if($("ciTroca")) $("ciTroca").onclick = function(){ CI.mentorMid = null; ciOpen(); };
+  P.querySelectorAll(".cis").forEach(function(b){ b.onclick = function(){ ciSend(b.textContent); }; });
+  $("ciForm").onsubmit = function(e){ e.preventDefault(); ciSend($("ciIn").value); };
+  $("ciIn").onkeydown = function(e){ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); ciSend($("ciIn").value); } };
+  var M = $("ciMsgs"); M.scrollTop = M.scrollHeight; setTimeout(function(){ $("ciIn").focus(); }, 30);
+}
+function ciBubble(m){ return '<div class="cim '+(m.role==="user"?"u":"a")+'">'+(m.role==="user" ? esc(m.content).replace(/\n/g,"<br>") : ciMd(m.content))+(m.fontes && m.fontes.length ? '<div class="cifo">Fontes: '+m.fontes.map(function(f){ return esc((f.tipo==="livro"?"Livro":"Material")+" · "+(f.titulo||"")); }).filter(function(v, i, a){ return a.indexOf(v)===i; }).join(" · ")+'</div>' : '')+'</div>'; }
+function ciSend(txt){
+  txt = String(txt||"").trim(); if(!txt || CI.busy) return;
+  var alvo = ciAlvo(); if(!alvo) return;
+  var modo = ciModo(), hist = ciHist(), M = $("ciMsgs");
+  if(!hist.length) M.innerHTML = "";
+  hist.push({role:"user", content:txt}); ciSaveHist(hist);
+  M.insertAdjacentHTML("beforeend", ciBubble({role:"user", content:txt})+'<div class="cim a ciw" id="ciWait"><span></span><span></span><span></span></div>');
+  M.scrollTop = M.scrollHeight; $("ciIn").value = ""; CI.busy = true; $("ciSend").disabled = true;
+  var prev = hist.slice(0, -1).map(function(m){ return {role:m.role, content:m.content}; });
+  var body = {modo:modo, mid:alvo.mid, pergunta:txt, historico:prev, contexto:ciContexto(alvo.snap, modo==="mentor")};
+  var hdr = Promise.resolve({"content-type":"application/json"});
+  if(modo==="mentorado"){ body.lookup = PT.lookup; body.chave = PT.keyB64; }
+  else hdr = (window.FWG_HOSTED.token ? window.FWG_HOSTED.token() : Promise.resolve("")).then(function(tk){ return {"content-type":"application/json", "authorization":"Bearer "+tk}; });
+  var done = function(resp, fontes, erro){
+    CI.busy = false; var w = $("ciWait"); if(w) w.remove(); if($("ciSend")) $("ciSend").disabled = false;
+    if(erro){ hist.pop(); ciSaveHist(hist); if($("ciMsgs")) $("ciMsgs").insertAdjacentHTML("beforeend", '<div class="cim e">'+esc(erro)+'</div>'); if($("ciIn")) $("ciIn").value = txt; }
+    else { hist.push({role:"assistant", content:resp, fontes:fontes||[]}); ciSaveHist(hist); if($("ciMsgs")) $("ciMsgs").insertAdjacentHTML("beforeend", ciBubble(hist[hist.length-1])); }
+    var M2 = $("ciMsgs"); if(M2) M2.scrollTop = M2.scrollHeight;
+  };
+  hdr.then(function(h){ return fetch("/api/consultoria", {method:"POST", headers:h, body:JSON.stringify(body)}); })
+    .then(function(r){ return r.json().catch(function(){ return {erro:"Resposta inválida do servidor ("+r.status+")."}; }); })
+    .then(function(j){ if(j.erro) done(null, null, j.erro); else done(j.resposta, j.fontes); }, function(){ done(null, null, "Sem conexão com a ConsultorIA agora. Tente de novo."); });
+}
+
+/* ---------- Base de conhecimento (mentor) ---------- */
+var ciPdfP = null;
+function ciPdf(){ if(!ciPdfP) ciPdfP = import(new URL("vendor/pdf.min.mjs", location.href).href).then(function(m){ m.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", location.href).href; return m; }).catch(function(e){ ciPdfP = null; throw e; }); return ciPdfP; }
+function ciExtrair(blob, nome, tipo){
+  var n = (nome||"").toLowerCase(); tipo = tipo || blob.type || "";
+  if(/pdf/.test(tipo) || /\.pdf$/.test(n)) return blob.arrayBuffer().then(function(buf){ return ciPdf().then(function(pdfjs){ return pdfjs.getDocument({data:new Uint8Array(buf)}).promise; }); }).then(function(doc){
+    var out = [], i = 1; var next = function(){ if(i>doc.numPages) return Promise.resolve(out.join("\n\n")); var k = i++; return doc.getPage(k).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ var t = "", lastY = null; tc.items.forEach(function(it){ var y = it.transform ? Math.round(it.transform[5]) : null; if(lastY!==null && y!==lastY) t += "\n"; t += it.str; lastY = y; }); out.push(t); return next(); }); };
+    return next(); });
+  if(/wordprocessingml|msword/.test(tipo) || /\.docx$/.test(n)) return bgZipLib().then(function(){ return window.JSZip.loadAsync(blob); }).then(function(z){ var f = z.file("word/document.xml"); return f ? f.async("string") : ""; }).then(function(x){ return x.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, function(p){ return p.replace(/<w:tab\/>/g, "\t").replace(/<[^>]+>/g, "")+"\n"; }).replace(/<[^>]+>/g, "").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'"); });
+  if(/^text\//.test(tipo) || /\.(txt|md|csv)$/.test(n)) return blob.text();
+  return Promise.resolve("");
+}
+function ciChunks(texto){
+  var t = String(texto||"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim(); if(!t) return [];
+  var paras = t.split(/\n\n+/), out = [], cur = "";
+  paras.forEach(function(p){ while(p.length > 1800){ var cut = p.lastIndexOf(". ", 1500); if(cut<600) cut = 1500; if(cur){ out.push(cur); cur = ""; } out.push(p.slice(0, cut+1)); p = p.slice(cut+1).trim(); } if((cur+"\n\n"+p).length > 1500 && cur){ out.push(cur); cur = p; } else cur = cur ? cur+"\n\n"+p : p; });
+  if(cur) out.push(cur);
+  return out.filter(function(x){ return x.trim().length > 30; });
+}
+function ciIndexar(escopo, fonteId, titulo, texto){
+  var sb = window.FWG_HOSTED && window.FWG_HOSTED.sb; if(!sb) return Promise.reject(new Error("indisponível"));
+  var ch = ciChunks(texto);
+  return sb.from("consultoria_docs").delete().eq("escopo", escopo).eq("fonte_id", fonteId).then(function(r){ if(r.error) throw r.error;
+    var rows = ch.map(function(t, i){ return {escopo:escopo, fonte_id:fonteId, titulo:titulo, ordem:i, texto:t}; }), k = 0;
+    var next = function(){ if(k>=rows.length) return Promise.resolve(rows.length); var b = rows.slice(k, k+100); k += 100; return sb.from("consultoria_docs").insert(b).then(function(r2){ if(r2.error) throw r2.error; return next(); }); };
+    return next(); });
+}
+function ciRemover(escopo, fonteId){ var sb = window.FWG_HOSTED && window.FWG_HOSTED.sb; if(!sb) return Promise.resolve(); return sb.from("consultoria_docs").delete().eq("escopo", escopo).eq("fonte_id", fonteId).then(function(){}); }
+function ciIndexarArquivo(f){
+  if(!ciDisponivel() || !f || f.tipo==="link" || !f.assetId) return Promise.resolve(0);
+  if(!/pdf|wordprocessingml|^text\//.test(f.contentType||"") && !/\.(pdf|docx|txt|md|csv)$/i.test(f.nome||"")) return Promise.resolve(0);
+  return fetch("/_blob/"+f.assetId).then(function(r){ if(!r.ok) throw new Error("arquivo indisponível"); return r.blob(); }).then(function(b){ return ciExtrair(b, f.nome, f.contentType); }).then(function(t){ return t && t.trim() ? ciIndexar(f.mid, f.id, f.nome||"Material", t) : 0; });
+}
+function ciBaseDlg(){
+  var sb = window.FWG_HOSTED && window.FWG_HOSTED.sb;
+  openModal('<div class="dlg-h"><h3>ConsultorIA · base de conhecimento</h3><p>O que a ConsultorIA consulta além dos dados de cada mentorado: o seu livro e os seus conteúdos (para todos) e os materiais enviados para cada mentorado (só para ele).</p></div><div class="dlg-b"><div id="ciBase"><p class="sub">Carregando…</p></div></div><div class="dlg-f"><button class="btn" id="cNo" type="button">Fechar</button></div>', function(){
+    $("cNo").onclick = closeModal;
+    var draw = function(){
+      sb.rpc("consultoria_resumo").then(function(r){
+        var rows = r.data||[], livro = rows.filter(function(x){ return x.escopo==="livro"; }), mats = rows.filter(function(x){ return x.escopo!=="livro"; });
+        var arqs = D.arquivos.filter(function(f){ return f.tipo!=="link" && f.assetId && (/pdf|wordprocessingml|^text\//.test(f.contentType||"") || /\.(pdf|docx|txt|md|csv)$/i.test(f.nome||"")); });
+        var idx = {}; mats.forEach(function(x){ idx[x.fonte_id] = x.trechos; });
+        $("ciBase").innerHTML = '<div class="psec"><h4>Livro e conteúdos do mentor</h4><p class="sub" style="margin:0 0 8px">Envie em PDF, Word (.docx) ou texto. O conteúdo é dividido em trechos e a ConsultorIA busca os mais relevantes a cada pergunta. Fica privado: só o servidor da plataforma lê.</p>'+
+          (livro.length ? '<div class="list">'+livro.map(function(x){ return '<div class="li"><div class="tx"><b>'+esc(x.titulo)+'</b><span>'+x.trechos+' trechos indexados</span></div><button class="btn sm ghost danger" data-ciDel="'+esc(x.fonte_id)+'" type="button">Remover</button></div>'; }).join("")+'</div>' : '<p class="sub" style="margin:0">Nenhum conteúdo enviado ainda.</p>')+
+          '<button class="btn sm pri" id="ciUp" type="button" style="margin-top:10px">'+ICON.up+'Enviar livro ou conteúdo</button><input type="file" id="ciFile" accept=".pdf,.docx,.txt,.md" hidden></div>'+
+          '<div class="psec"><h4>Materiais dos mentorados</h4><p class="sub" style="margin:0 0 8px">PDFs, Word e textos enviados nas mentorias e tarefas entram automaticamente, cada um só para o próprio mentorado. '+arqs.filter(function(f){ return idx[f.id]; }).length+' de '+arqs.length+' arquivos indexados.</p><button class="btn sm" id="ciIdx" type="button">Indexar materiais agora</button><span class="sub" id="ciIdxMsg" style="margin-left:10px"></span></div>';
+        $("ciBase").querySelectorAll("[data-ciDel]").forEach(function(b){ b.onclick = function(){ ciRemover("livro", b.getAttribute("data-ciDel")).then(draw); }; });
+        $("ciUp").onclick = function(){ $("ciFile").click(); };
+        $("ciFile").onchange = function(){ var f = $("ciFile").files[0]; if(!f) return; $("ciUp").disabled = true; $("ciUp").textContent = "Lendo "+f.name+"…";
+          ciExtrair(f, f.name, f.type).then(function(t){ if(!t || t.trim().length<50) throw new Error("não encontrei texto no arquivo (se for PDF escaneado, envie uma versão com texto)"); return ciIndexar("livro", "l_"+uid(), f.name.replace(/\.[^.]+$/,""), t); })
+            .then(function(n){ toast(n+" trechos indexados"); draw(); }, function(e){ toast("Não foi possível indexar: "+(e && e.message || e)); draw(); }); };
+        $("ciIdx").onclick = function(){ var b = $("ciIdx"); b.disabled = true; var i = 0, ok = 0;
+          var next = function(){ if(i>=arqs.length){ $("ciIdxMsg").textContent = ok+" materiais indexados"; draw(); return; } var f = arqs[i++]; $("ciIdxMsg").textContent = "Lendo "+i+" de "+arqs.length+"…"; ciIndexarArquivo(f).then(function(n){ if(n) ok++; }, function(){}).then(next); };
+          next(); };
+      });
+    };
+    draw();
+  }, "wide");
+}
+
+(function(){
+  var hk = function(f0){ return function(){ var x = f0.apply(this, arguments); try { ciMount(); ciFabVis(); } catch(e){} return x; }; };
+  render = hk(render); renderPortal = hk(renderPortal); closePortal = hk(closePortal); portalLogout = hk(portalLogout); openPortalPreview = hk(openPortalPreview);
+  var lk = document.getElementById("bkLink");
+  if(lk && window.FWG_HOSTED){ var a = document.createElement("a"); a.href = "#"; a.id = "ciBaseLink"; a.textContent = "Base da ConsultorIA"; a.style.cssText = "color:inherit;opacity:.8;font-size:11.5px;display:block;margin-bottom:6px"; a.onclick = function(e){ e.preventDefault(); if(IS_MENTOR) ciBaseDlg(); }; lk.parentNode.insertBefore(a, lk); }
+})();
+
 })();
 </script>
 </body>
